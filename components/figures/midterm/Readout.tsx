@@ -35,7 +35,7 @@ function reading(d: OverlayData, s: State, contestedOnly: boolean, snap: number)
     case 'time':
       return { label: 'snapshot', value: null, f: 'int', text: `${d.snapshots[snap]?.label ?? ''} · ${d.snapshots[snap]?.date ?? ''}` }
     case 'liquidity':
-      return { label: 'contested contracts by last day’s volume; Brier score, lower is better', value: null, f: 'int', text: '' }
+      return { label: 'Brier score by trading volume, lower is better', value: null, f: 'int', text: '' }
   }
 }
 

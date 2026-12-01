@@ -169,7 +169,7 @@ describe('Gate 4: the page holds no red, blue or purple', () => {
   }
   it('no colour literal in its components or copy', () => {
     const bad: string[] = []
-    for (const f of [...COPY, 'components/figures/midterm/renderer.ts', 'components/figures/midterm/StillField.tsx', 'components/figures/midterm/Num.tsx'])
+    for (const f of [...COPY, 'components/figures/midterm/renderer.ts', 'components/figures/midterm/StillField.tsx', 'components/figures/midterm/Num.tsx', 'app/(pages)/midterm-markets/opengraph-image.tsx'])
       for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/#[0-9a-f]{6}\b/gi)) if (banned(m[0])) bad.push(`${f} ${m[0]}`)
     expect(bad).toEqual([])
   })

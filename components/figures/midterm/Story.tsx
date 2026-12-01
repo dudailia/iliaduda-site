@@ -244,9 +244,6 @@ export function Story({
             ) : null}
             {size.w > 0 ? <Overlay data={overlay} state={state} w={size.w} h={size.h} snap={snap} contestedOnly={contestedOnly} pts={pts} /> : null}
             <Readout data={overlay} state={state} contestedOnly={contestedOnly} snap={snap} reduced={reduced} />
-            <span className="mm-fig" aria-hidden="true">
-              Fig. 1
-            </span>
           </div>
         </div>
         <div ref={stepsRef} className="mm-steps">
