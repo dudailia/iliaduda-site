@@ -27,6 +27,18 @@ export function title(): string {
   return `Polymarket called ${fmt(b, 'headline.accuracy_all.value', 'pct0')} of the 2026 midterms, and ${fmt(b, 'headline.accuracy_contested.value', 'pct0')} of the close races`
 }
 
+/** The title as the page sets it: the same words, each number marked as the bundle's (Gate 2). */
+export function titleParts(): { text: string; num?: string }[] {
+  const b = load().bundle
+  return [
+    { text: 'Polymarket called ' },
+    { text: fmt(b, 'headline.accuracy_all.value', 'pct0'), num: 'headline.accuracy_all.value' },
+    { text: ' of the 2026 midterms, and ' },
+    { text: fmt(b, 'headline.accuracy_contested.value', 'pct0'), num: 'headline.accuracy_contested.value' },
+    { text: ' of the close races' },
+  ]
+}
+
 export function verdicts(): { h1: Verdict | null; h2: Verdict | null; h3: Verdict | null; h4: Verdict | null } {
   const v = load().bundle.verdicts
   return { h1: verdict(v.h1), h2: verdict(v.h2), h3: verdict(v.h3), h4: verdict(v.h4 ?? null) }

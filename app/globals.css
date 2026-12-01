@@ -1218,9 +1218,7 @@
       top: 30svh;
     }
   }
-  .mm-stage[data-state='time'] .mm-part.mm-on {
-    transition-delay: 0ms;
-  }
+
   .mm-step-body {
     max-width: var(--measure);
   }
@@ -1250,12 +1248,16 @@
     .mm-stage-wrap {
       grid-area: stage;
       align-self: start;
-      top: max(1rem, calc((100svh - min(78svh, 40rem)) / 2));
+      top: max(1rem, calc((100svh - min(68svh, 40rem)) / 2));
       margin-inline: 0;
     }
     .mm-stage {
-      height: min(78svh, 40rem);
+      height: min(68svh, 40rem);
       border: 1px solid var(--color-rule);
+    }
+    /* The title starts where the stage does, so the first screen has one left edge. */
+    .mm-head {
+      margin-left: calc(19rem + var(--gutter) - var(--rail) - var(--gutter));
     }
     .mm-steps {
       grid-area: steps;
@@ -1344,13 +1346,16 @@
   .mm-overlay .mm-snap-on {
     fill: var(--color-ink);
   }
+  /* A state's labels and bands leave at once (150 ms) and arrive once its points have landed (the figure's
+     data-settled, set by the field when every point is at rest), over the house's 240 ms. The scrub never waits. */
   .mm-part {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
-  .mm-part.mm-on {
+  [data-settled='true'] .mm-part.mm-on,
+  .mm-stage[data-state='time'] .mm-part.mm-on {
     opacity: 1;
-    transition: opacity 240ms var(--ease-out) 700ms;
+    transition: opacity 240ms var(--ease-out);
   }
   .mm-band {
     fill: var(--color-ink);
@@ -1366,16 +1371,17 @@
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
     opacity: 0.55;
-    transition: stroke-dashoffset 600ms var(--ease-in-out) 700ms;
+    transition: stroke-dashoffset 150ms var(--ease-out);
   }
-  .mm-diagonal.mm-drawn {
+  [data-settled='true'] .mm-diagonal.mm-drawn {
     stroke-dashoffset: 0;
+    transition: stroke-dashoffset 600ms var(--ease-in-out);
   }
   .mm-bin {
     opacity: 0;
     transition: opacity 240ms var(--ease-out);
   }
-  .mm-on .mm-bin {
+  [data-settled='true'] .mm-on .mm-bin {
     opacity: 1;
   }
   .mm-interval {
@@ -1424,7 +1430,7 @@
     bottom: 0;
     background: var(--color-market);
     opacity: 0.45;
-    animation: mm-band 320ms var(--ease-out) 900ms both;
+    animation: mm-band 240ms var(--ease-out) 900ms both;
   }
   @keyframes mm-band {
     from {
@@ -1487,15 +1493,13 @@
     font-size: var(--text-meta);
     touch-action: manipulation;
     user-select: none;
-    transition: transform 160ms var(--ease-out), border-color 150ms var(--ease-out);
+    /* A radio group changes its fill, never scales (DESIGN.md, Buttons). */
+    transition: border-color 150ms var(--ease-out);
   }
   .mm-option[aria-checked='true'] {
     background: var(--color-ink);
     color: var(--color-paper);
     border-color: var(--color-ink);
-  }
-  .mm-option:active {
-    transform: scale(0.97);
   }
   @media (hover: hover) and (pointer: fine) {
     .mm-option:hover {
@@ -1535,7 +1539,24 @@
     background: var(--color-indigo-wash);
   }
   .mm-map circle {
-    transition: opacity 200ms var(--ease-out);
+    transition: opacity 200ms var(--ease-out), r 150ms var(--ease-out);
+  }
+  .mm-chart-in svg {
+    animation: mm-fade 240ms var(--ease-out);
+  }
+  .mm-snap {
+    transition: fill 150ms var(--ease-out);
+  }
+  .mm-still-under {
+    z-index: 0;
+  }
+  .mm-swap {
+    animation: mm-blur-in 120ms var(--ease-out);
+  }
+  @keyframes mm-blur-in {
+    from {
+      filter: blur(3px);
+    }
   }
   .mm-map {
     display: block;
@@ -1581,6 +1602,13 @@
     .mm-diagonal {
       stroke-dasharray: none;
       transition: none;
+    }
+    .mm-bin {
+      transition-delay: 0ms !important;
+    }
+    .mm-swap,
+    .mm-chart-in svg {
+      animation: none;
     }
     .mm-part.mm-on {
       transition: opacity 240ms var(--ease-out);

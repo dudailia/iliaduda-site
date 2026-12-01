@@ -235,7 +235,8 @@ export function hypotheses(): Hypothesis[] {
           ),
         },
       },
-      note: () => <>{b().power.note}</>,
+      // The research repository's own sentence, as the bundle gives it.
+      note: () => <span data-quoted="power">{b().power.note}</span>,
     },
     {
       key: 'h3',

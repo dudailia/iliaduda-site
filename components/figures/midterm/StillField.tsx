@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Points } from '@/lib/midterm/derive'
 import { settled, size, timeState, type State } from '@/lib/midterm/layout'
 
@@ -15,12 +15,36 @@ export function StillField({ pts, state, w, h, contestedOnly }: { pts: Points; s
     if (state === 'time') return timeState(pts, w, h, 3).frame
     return settled(pts, state, w, h, { contestedOnly })
   }, [pts, state, w, h, contestedOnly])
+  // The frame before stays under the new one while it fades in (240 ms), so the figure never dips to an empty stage.
+  const key = `${state}-${contestedOnly}`
+  const [under, setUnder] = useState<{ key: string; frame: NonNullable<typeof frame> } | null>(null)
+  const last = useRef<{ key: string; frame: NonNullable<typeof frame> } | null>(null)
+  useEffect(() => {
+    const prev = last.current
+    last.current = frame ? { key, frame } : null
+    if (!prev || prev.key === key) return
+    const show = requestAnimationFrame(() => setUnder(prev))
+    const t = setTimeout(() => setUnder(null), 260)
+    return () => {
+      cancelAnimationFrame(show)
+      clearTimeout(t)
+    }
+  }, [key, frame])
   if (!frame) return null
+  return (
+    <>
+      {under && under.key !== key ? <Still pts={pts} frame={under.frame} w={w} h={h} k={`under-${under.key}`} quiet /> : null}
+      <Still pts={pts} frame={frame} w={w} h={h} k={key} />
+    </>
+  )
+}
+
+function Still({ pts, frame, w, h, k, quiet = false }: { pts: Points; frame: ReturnType<typeof settled>; w: number; h: number; k: string; quiet?: boolean }) {
   const shown: number[] = []
   for (let i = 0; i < size(pts); i++) if (frame.a[i]! > 0) shown.push(i)
   const races = shown.filter((i) => i < pts.races.n).length
   return (
-    <svg key={`${state}-${contestedOnly}`} className="mm-still" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" data-n={shown.length} data-races={races} data-contracts={shown.length - races}>
+    <svg key={k} className={quiet ? 'mm-still mm-still-under' : 'mm-still'} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" data-n={shown.length} data-races={races} data-contracts={shown.length - races}>
       {shown.map((i) => {
         const r = frame.r[i]!
         const filled = frame.fill[i]! > 0

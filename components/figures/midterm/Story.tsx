@@ -153,14 +153,20 @@ export function Story({
         setSnap(Math.round(u))
       }
     }
+    // Only while the figure is near the screen: far above or below it, a scroll reads nothing.
+    let near = true
+    const fig = host.closest('figure')
+    const io = fig ? new IntersectionObserver((es) => (near = es.some((e) => e.isIntersecting)), { rootMargin: '100%' }) : null
+    if (fig) io!.observe(fig)
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(read)
+      if (near && !raf) raf = requestAnimationFrame(read)
     }
     read()
     addEventListener('scroll', onScroll, { passive: true })
     addEventListener('resize', onScroll, { passive: true })
     return () => {
       cancelAnimationFrame(raf)
+      io?.disconnect()
       removeEventListener('scroll', onScroll)
       removeEventListener('resize', onScroll)
     }
@@ -180,7 +186,8 @@ export function Story({
       aria-labelledby="field-title"
       aria-describedby="field-caption"
       data-state={state}
-      data-settled={settled === state ? 'true' : 'false'}
+      // The overlay's labels and bands arrive once the points have landed (or at once, where there is no flight).
+      data-settled={!live || settled === state ? 'true' : 'false'}
     >
       <span id="field-title" className="sr-only">
         Fig. 1. {numeralLabel}

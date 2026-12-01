@@ -1,5 +1,6 @@
 'use client'
 
+import { memo, useMemo } from 'react'
 import type { Points } from '@/lib/midterm/derive'
 import { FORMATS } from '@/lib/midterm/format'
 import { contestedDomain, plot, scale, type State } from '@/lib/midterm/layout'
@@ -67,7 +68,7 @@ function Axis({ ticks, x, y, title, w }: { ticks: readonly number[]; x: (v: numb
   )
 }
 
-export function Overlay({
+export const Overlay = memo(function Overlay({
   data,
   state,
   w,
@@ -88,7 +89,7 @@ export function Overlay({
   const x01 = scale(pl, 0, 1)
   const narrowW = w < 560
   const on = (s: State | readonly State[]) => ((typeof s === 'string' ? [s] : s).includes(state) ? 'mm-on' : '')
-  const dom = pts ? contestedDomain(pts) : ([0, 1] as const)
+  const dom = useMemo(() => (pts ? contestedDomain(pts) : ([0, 1] as const)), [pts])
   const xd = scale(pl, dom[0], dom[1])
   const domTicks: number[] = []
   for (let v = Math.ceil(dom[0] * 10) / 10; v <= dom[1] + 1e-9; v += 0.1) domTicks.push(Math.round(v * 10) / 10)
@@ -132,7 +133,8 @@ export function Overlay({
         </text>
         {bins.map((b, k) =>
           b.n > 0 && b.mean != null && b.hit != null ? (
-            <g key={k} className="mm-bin" style={{ transitionDelay: `${700 + k * 40}ms` }}>
+            // Keyed by the set, so switching between all races and contested ones crossfades the marks (mm-fade).
+            <g key={`${contestedOnly}-${k}`} className="mm-bin" style={{ transitionDelay: `${k * 40}ms` }}>
               {b.lo != null && b.hi != null ? <line x1={x01(b.mean)} x2={x01(b.mean)} y1={yHit(b.lo)} y2={yHit(b.hi)} className="mm-interval" /> : null}
               <line x1={x01(b.mean) - Math.min(9, colW * 0.35)} x2={x01(b.mean) + Math.min(9, colW * 0.35)} y1={yHit(b.hit)} y2={yHit(b.hit)} className="mm-hit" />
             </g>
@@ -175,4 +177,4 @@ export function Overlay({
       </g>
     </svg>
   )
-}
+})

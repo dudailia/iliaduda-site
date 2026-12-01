@@ -21,6 +21,10 @@ import type { Palette, Renderer, StageEnv } from '@/components/stage/useStage'
 const OMEGA = 7.5
 const OMEGA_FADE = 5.2
 const OMEGA_SCRUB = 20
+/** The scrub position's own follower: it smooths a wheel's steps; the points then follow it on OMEGA_SCRUB. */
+const OMEGA_U = 18
+/** A fling across several states retargets only once the scroll has rested on one for this long (seconds). */
+const SETTLE_GO = 0.06
 const STAGGER = 0.45
 /** Trail ghosts per race in Act 4, one every 12 hours behind it. */
 const GHOSTS = 6
@@ -160,6 +164,13 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
   let timeFrames: Frame[] | null = null
   let settledState: State | null = null
   let scrubStale = true
+  let timeFlight = false
+  /** A state asked for while the scroll is still passing through: applied once it has rested there (SETTLE_GO). */
+  let pending: { s: State; at: number; toggled: boolean } | null = null
+  /** The thin lane settles once a visit, not on every return to Act 5. */
+  let wobbled = false
+  /** Laid-out frames by state and size: a return to a state does not lay it out again. */
+  const frames = new Map<string, Frame>()
 
   /** The numeral's dots: a hexagonal grid inside the glyphs, at the pitch that gives just enough of them. */
   function numeral(): Frame | null {
@@ -169,7 +180,8 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     const cw = Math.max(1, Math.ceil(rect.w * k))
     const ch = Math.max(1, Math.ceil(rect.h * k))
     const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(cw, ch) : Object.assign(document.createElement('canvas'), { width: cw, height: ch })
-    const c = cv.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
+    // Read back once, on the CPU: a GPU-backed 2D canvas would stall the GPU to read its mask.
+    const c = cv.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
     if (!c) return null
     c.scale(k, k)
     c.font = font
@@ -239,6 +251,19 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
   }
 
   function frameFor(s: State): Frame | null {
+    if (s !== 'numeral' && s !== 'time') {
+      const key = `${s}|${contestedOnly}|${w}|${h}`
+      let f = frames.get(key)
+      if (!f) {
+        f = layoutFor(s)!
+        frames.set(key, f)
+      }
+      return f
+    }
+    return layoutFor(s)
+  }
+
+  function layoutFor(s: State): Frame | null {
     switch (s) {
       case 'numeral':
         return numeralFrame
@@ -265,7 +290,9 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     const t = u - k0
     const A = timeFrames[k0]!
     const B = timeFrames[k0 + 1]!
-    const f: Frame = { x: new Float32Array(N), y: new Float32Array(N), r: new Float32Array(N), a: new Float32Array(N), fill: new Float32Array(A.fill) }
+    // One frame, reused: the scrub lays out every moving frame, and allocates nothing to do it.
+    const f = scrubBuf
+    f.fill.set(A.fill)
     const at = trails ? timeAt(u) : 0
     for (let i = 0; i < N; i++) {
       f.y[i] = A.y[i]! + (B.y[i]! - A.y[i]!) * t
@@ -292,6 +319,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     return f
   }
 
+  const scrubBuf: Frame = { x: new Float32Array(N), y: new Float32Array(N), r: new Float32Array(N), a: new Float32Array(N), fill: new Float32Array(N) }
   let xOf = (v: number) => v
   function setScale() {
     const narrowW = w < 560
@@ -333,7 +361,10 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       launch[i] = stagger && still ? now + (STAGGER * rank) / Math.max(1, N - 1) : now
     })
     wobble.fill(0)
-    if (state === 'liquidity') for (let j = 0; j < pts.contracts.n; j++) if (pts.contracts.tercile[j] === 1) wobble[R + j] = 1
+    if (state === 'liquidity' && !wobbled) {
+      wobbled = true
+      for (let j = 0; j < pts.contracts.n; j++) if (pts.contracts.tercile[j] === 1) wobble[R + j] = 1
+    }
     moving = true
     dirty = true
     settledState = null
@@ -352,26 +383,31 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     dirty = true
   }
 
-  const step = (s: number, v: number, t: number, om: number, dt: number): [number, number] => {
+  // The critically damped step, closed form, its result in two scalars (no array a point a frame).
+  let S0 = 0
+  let S1 = 0
+  const step = (s: number, v: number, t: number, om: number, dt: number) => {
     const d = s - t
     const e = Math.exp(-om * dt)
     const k = v + om * d
-    return [t + (d + k * dt) * e, (v - om * k * dt) * e]
+    S0 = t + (d + k * dt) * e
+    S1 = (v - om * k * dt) * e
   }
 
   function advance(dt: number) {
     if (!target) return
     let still = true
-    const om = state === 'time' ? OMEGA_SCRUB : OMEGA
+    // Into Act 4 the field flies like any other change; once it has landed it follows the scrub on the quick spring.
+    const om = state === 'time' && !timeFlight ? OMEGA_SCRUB : OMEGA
     for (let i = 0; i < N; i++) {
       if (now < launch[i]!) {
         still = false
         continue
       }
       const T = target
-      let p = step(x[i]!, vx[i]!, T.x[i]!, om, dt)
-      x[i] = p[0]
-      vx[i] = p[1]
+      step(x[i]!, vx[i]!, T.x[i]!, om, dt)
+      x[i] = S0
+      vx[i] = S1
       if (wobble[i] === 2) {
         // The thin lane's one settle: underdamped, perpendicular to the axis, integrated in small steps.
         const z = 0.35
@@ -384,9 +420,9 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
         }
         if (Math.abs(y[i]! - T.y[i]!) < 0.04 && Math.abs(vy[i]!) < 0.6) wobble[i] = 0
       } else {
-        p = step(y[i]!, vy[i]!, T.y[i]!, om, dt)
-        y[i] = p[0]
-        vy[i] = p[1]
+        step(y[i]!, vy[i]!, T.y[i]!, om, dt)
+        y[i] = S0
+        vy[i] = S1
         if (wobble[i] === 1 && Math.abs(x[i]! - T.x[i]!) + Math.abs(y[i]! - T.y[i]!) < 0.6) {
           wobble[i] = 2
           // Its sign from its index, never from chance: the same settle on every visit.
@@ -394,17 +430,20 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
         }
       }
       const rt = state === 'numeral' ? T.r[i]! * (1 - loose * 0.386) : T.r[i]!
-      p = step(r[i]!, vr[i]!, rt, om, dt)
-      r[i] = p[0]
-      vr[i] = p[1]
-      p = step(a[i]!, va[i]!, T.a[i]!, T.a[i]! < a[i]! ? OMEGA_FADE : om, dt)
-      a[i] = Math.min(1, Math.max(0, p[0]))
-      va[i] = p[1]
+      step(r[i]!, vr[i]!, rt, om, dt)
+      r[i] = S0
+      vr[i] = S1
+      step(a[i]!, va[i]!, T.a[i]!, T.a[i]! < a[i]! ? OMEGA_FADE : om, dt)
+      a[i] = Math.min(1, Math.max(0, S0))
+      va[i] = S1
+      // A point fading out is done once it is under 2% (unseen): its tail no longer holds the field from settling.
+      const gone = T.a[i]! === 0 && a[i]! < 0.02
       const near =
-        Math.abs(x[i]! - T.x[i]!) < 0.05 &&
-        Math.abs(y[i]! - T.y[i]!) < 0.05 &&
-        Math.abs(r[i]! - rt) < 0.02 &&
-        Math.abs(a[i]! - T.a[i]!) < 0.004 &&
+        (gone ||
+          (Math.abs(x[i]! - T.x[i]!) < 0.05 &&
+            Math.abs(y[i]! - T.y[i]!) < 0.05 &&
+            Math.abs(r[i]! - rt) < 0.02 &&
+            Math.abs(a[i]! - T.a[i]!) < 0.004)) &&
         Math.abs(vx[i]!) + Math.abs(vy[i]!) < 1 &&
         wobble[i] === 0
       if (near) {
@@ -418,6 +457,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     }
     if (still) {
       moving = false
+      if (state === 'time') timeFlight = false
       if (settledState !== state) {
         settledState = state
         onSettle(state)
@@ -440,11 +480,14 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       // Trail ghosts: each race's path over the last three days, one every 12 hours, fading with age.
       const now_ = timeAt(u)
       for (let race = 0; race < R; race++) {
+        // Behind the dot as drawn: each ghost keeps its offset from where the path is now, measured from the dot itself.
+        const here = pathAt(race, now_)
+        const shift = here == null ? 0 : x[race]! - xOf(here)
         for (let g = 1; g <= GHOSTS; g++) {
           const t = Math.max(trails.snaps[0]!, now_ - g * 12 * 3600)
           const v = pathAt(race, t)
           const fade = a[race]! * 0.26 * (1 - g / (GHOSTS + 1)) * (t < now_ - 1 ? 1 : 0)
-          data[o++] = v == null ? x[race]! : xOf(v)
+          data[o++] = v == null ? x[race]! : xOf(v) + shift
           data[o++] = y[race]!
           data[o++] = r[race]! * 0.55
           data[o++] = v == null ? 0 : fade
@@ -464,11 +507,14 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     go(s, opts = {}) {
       const toggled = opts.contestedOnly !== undefined && opts.contestedOnly !== contestedOnly
       if (opts.contestedOnly !== undefined) contestedOnly = opts.contestedOnly
-      if (s === state && !toggled) return
-      state = s
-      scrubStale = true
-      const f = frameFor(s)
-      if (f) retarget(f, s !== 'time' && !toggled)
+      if (s === state && !toggled && !pending) return
+      if (s === state && !toggled && pending) {
+        pending = null
+        return
+      }
+      // Applied by the next frames once the scroll rests: a fling through four states lays out and flies only the last.
+      pending = { s, at: now, toggled }
+      moving = true
     },
     loosen(k) {
       const kk = Math.min(1, Math.max(0, k))
@@ -533,6 +579,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       if (changed) {
         timeFrames = null
         scrubStale = true
+        frames.clear()
         // A resize is not a story: the field is laid out again at once, without flight.
         if (numeralSpec) numeralFrame = numeral()
         const f = frameFor(state)
@@ -543,12 +590,23 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     },
     frame(t, dt) {
       now = t
+      if (pending && (now - pending.at >= SETTLE_GO || !firstDrawn || pending.toggled)) {
+        const { s, toggled } = pending
+        pending = null
+        if (s !== state || toggled) {
+          state = s
+          scrubStale = true
+          if (s === 'time') timeFlight = true
+          const f = frameFor(s)
+          if (f) retarget(f, !toggled)
+        }
+      }
       if (state === 'time') {
         // The scrub follows the reader's scroll on a quick spring, so a wheel's steps arrive as one motion.
-        const p = step(u, vu, uTarget, 18, dt)
+        step(u, vu, uTarget, OMEGA_U, dt)
         const was = u
-        u = Math.abs(p[0] - uTarget) < 1e-4 && Math.abs(p[1]) < 1e-3 ? uTarget : p[0]
-        vu = u === uTarget ? 0 : p[1]
+        u = Math.abs(S0 - uTarget) < 1e-4 && Math.abs(S1) < 1e-3 ? uTarget : S0
+        vu = u === uTarget ? 0 : S1
         // Laid out again only when the scrub has moved: at rest, nothing is rebuilt.
         if (u !== was || !target || scrubStale) {
           target = scrubFrame()

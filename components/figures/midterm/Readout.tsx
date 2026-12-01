@@ -43,15 +43,22 @@ export function Readout({ data, state, contestedOnly, snap, reduced }: { data: O
   const r = reading(data, state, contestedOnly, snap)
   const [shown, setShown] = useState<number | null>(r?.value ?? null)
   const from = useRef<number | null>(r?.value ?? null)
+  /** What the number measures: it counts only between two values of one measure; a new measure arrives through a blur. */
+  const measure = r ? `${state === 'calibration' ? 'brier' : r.label}|${r.f}` : ''
+  const lastMeasure = useRef(measure)
   const raf = useRef(0)
   const target = r?.value ?? null
   useEffect(() => {
     cancelAnimationFrame(raf.current)
     if (target == null) {
       from.current = null
+      lastMeasure.current = measure
       return
     }
-    const start = from.current
+    const start = lastMeasure.current === measure ? from.current : null
+    // The reader's own toggle answers within the interface's 200 ms; the story's own changes count over 900 ms.
+    const dur = state === 'calibration' ? 200 : 900
+    lastMeasure.current = measure
     if (reduced || start == null || start === target) {
       from.current = target
       raf.current = requestAnimationFrame(() => setShown(target))
@@ -61,7 +68,7 @@ export function Readout({ data, state, contestedOnly, snap, reduced }: { data: O
     let t0 = -1
     const tick = (now: number) => {
       if (t0 < 0) t0 = now
-      const k = Math.min(1, (now - t0) / 900)
+      const k = Math.min(1, (now - t0) / dur)
       const v = k >= 1 ? target : start + (target - start) * EASE_OUT(k)
       from.current = v
       setShown(v)
@@ -69,15 +76,18 @@ export function Readout({ data, state, contestedOnly, snap, reduced }: { data: O
     }
     raf.current = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf.current)
-  }, [target, reduced])
+  }, [target, reduced, measure, state])
 
   if (!r) return <div className="mm-readout" aria-hidden="true" />
   const value = r.text ?? (shown == null ? '' : FORMATS[r.f](shown))
   const final = r.text ?? (r.value == null ? '' : FORMATS[r.f](r.value))
   return (
     <div className="mm-readout">
-      <p className="mm-readout-label">{r.label}</p>
-      <p className={`mm-readout-value ${value ? '' : 'sr-only'}`} data-num="readout">
+      {/* A new label or measure blurs in (120 ms, 3 px, at full opacity), the house swap for words that change. */}
+      <p key={r.label} className="mm-readout-label mm-swap">
+        {r.label}
+      </p>
+      <p key={measure + (r.text ?? '')} className={`mm-readout-value mm-swap ${value ? '' : 'sr-only'}`} data-num="readout">
         <span aria-hidden="true">{value}</span>
         <span className="sr-only">{final}</span>
       </p>

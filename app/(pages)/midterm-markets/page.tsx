@@ -10,7 +10,7 @@ import { papers } from '@/content/papers'
 import { CONTESTED, SAFE } from '@/lib/midterm/derive'
 import { FORMATS, day, short } from '@/lib/midterm/format'
 import { load } from '@/lib/midterm/load'
-import { RESEARCH_REPO, title, verdicts } from '@/lib/midterm/page'
+import { RESEARCH_REPO, title, titleParts, verdicts } from '@/lib/midterm/page'
 import { SNAPS } from '@/lib/midterm/types'
 import { pageMeta } from '@/lib/meta'
 
@@ -90,8 +90,20 @@ export default function MidtermMarkets() {
           </p>
         ) : null}
         <Row className="pt-8 lg:pt-12">
-          <h1 className="mm-title text-h2 sm:text-h1">{title()}</h1>
-          <p className="text-meta mt-3 font-mono text-graphite">{paper.byline}</p>
+          <div className="mm-head">
+            <h1 className="mm-title text-h2 sm:text-h1">
+              {titleParts().map((p, i) =>
+                p.num ? (
+                  <span key={i} data-num={p.num}>
+                    {p.text}
+                  </span>
+                ) : (
+                  p.text
+                ),
+              )}
+            </h1>
+            <p className="text-meta mt-3 font-mono text-graphite">{paper.byline}</p>
+          </div>
         </Row>
 
         <Story
@@ -170,7 +182,7 @@ export default function MidtermMarkets() {
             }
           >
             <p>
-              The pre-registration was frozen as the tag <span className="font-mono text-[0.9em]">{tag ?? 'prereg-v1'}</span> before any price was analysed;
+              The pre-registration was frozen as the tag <span className="font-mono text-[0.9em]" data-num="tag">{tag ?? 'prereg-v1'}</span> before any price was analysed;
               later changes would be listed as deviations, and there are none. Twenty races were checked by hand against reported results, and every
               settlement matched.
             </p>

@@ -54,6 +54,8 @@ export function Explorer({
   const [race, setRace] = useState<number | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [width, setWidth] = useState(0)
+  /** The chart speaks (aria-live) only once the reader has chosen a race: the one it opens on is not announced. */
+  const [asked, setAsked] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const listId = useId()
 
@@ -120,11 +122,37 @@ export function Explorer({
   const top = width > 0 ? plot(width, frameH).top - 12 : 0
   const map = useMemo(() => (pts && width > 0 ? swarmState(pts, width, frameH) : null), [pts, width, frameH])
 
+  // The map's five hundred circles, drawn again only when the map or the chosen race changes (never on a keystroke).
+  const circles = useMemo(() => {
+    if (!map || !pts) return null
+    const out = []
+    for (let i = 0; i < pts.races.n; i++) {
+      if (map.frame.a[i]! <= 0) continue
+      out.push(
+        <circle
+          key={i}
+          cx={map.frame.x[i]}
+          cy={map.frame.y[i]}
+          r={i === race ? map.radius + 1.5 : map.radius}
+          className={`${map.frame.fill[i] ? 'mm-dot' : 'mm-ring'} ${race == null || i === race ? '' : 'mm-quiet'}`}
+        />,
+      )
+    }
+    return out
+  }, [map, pts, race])
+
   const choose = (i: number) => {
+    setAsked(true)
     setRace(i)
     setQuery(pts?.races.label[i] ?? '')
     setOpen(false)
   }
+  // The highlighted option stays in view as the arrow keys move it.
+  useEffect(() => {
+    if (!open || matches[active] === undefined) return
+    document.getElementById(`${listId}-${matches[active]}`)?.scrollIntoView({ block: 'nearest' })
+  }, [open, active, matches, listId])
+
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -208,30 +236,32 @@ export function Explorer({
           </ul>
         ) : null}
       </div>
-      {map && pts ? (
+      {circles && map ? (
         <svg className="mm-map" width={width} height={MAP_H} viewBox={`0 ${top} ${width} ${MAP_H}`} onPointerDown={onMapPointer} role="img" aria-label={text.hint}>
-          {Array.from({ length: pts.races.n }, (_, i) => i)
-            .filter((i) => map.frame.a[i]! > 0)
-            .map((i) => (
-              <circle
-                key={i}
-                cx={map.frame.x[i]}
-                cy={map.frame.y[i]}
-                r={i === race ? map.radius + 1.5 : map.radius}
-                className={`${map.frame.fill[i] ? 'mm-dot' : 'mm-ring'} ${race == null || i === race ? '' : 'mm-quiet'}`}
-              />
-            ))}
+          {circles}
         </svg>
       ) : (
         <div style={{ height: MAP_H }} />
       )}
-      <Chart detail={detail} width={width} snapshots={snapshots} text={text} />
+      <Chart detail={detail} width={width} snapshots={snapshots} text={text} live={asked} />
     </div>
   )
 }
 
-function Chart({ detail, width, snapshots, text }: { detail: Detail | null; width: number; snapshots: readonly { label: string; t: number }[]; text: { won: string; favourite: string; safe: string; contested: string; between: string; tie: string } }) {
-  if (!detail || width <= 0) return <div className="mm-chart" style={{ height: CHART_H + 96 }} aria-live="polite" />
+function Chart({
+  detail,
+  width,
+  snapshots,
+  text,
+  live,
+}: {
+  detail: Detail | null
+  width: number
+  snapshots: readonly { label: string; t: number }[]
+  text: { won: string; favourite: string; safe: string; contested: string; between: string; tie: string }
+  live: boolean
+}) {
+  if (!detail || width <= 0) return <div className="mm-chart" style={{ height: CHART_H + 96 }} aria-live={live ? 'polite' : 'off'} />
   const pl = { left: 44, right: width - 12, top: 12, bottom: CHART_H - 26 }
   const t0 = snapshots[0]!.t
   const t1 = snapshots[3]!.t
@@ -245,7 +275,8 @@ function Chart({ detail, width, snapshots, text }: { detail: Detail | null; widt
   const end = detail.winnerP?.t0 ?? null
   const group = detail.group == null ? text.tie : text[detail.group]
   return (
-    <div className="mm-chart" aria-live="polite">
+    // A new race crossfades in (240 ms), keyed by its id.
+    <div key={detail.id} className="mm-chart mm-chart-in" aria-live={live ? 'polite' : 'off'}>
       <p className="text-note mt-5 text-ink">{detail.label}</p>
       <p className="text-meta font-mono text-graphite">
         {group}
