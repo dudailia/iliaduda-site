@@ -56,3 +56,6 @@ next-env.d.ts
 
 # Impeccable design-tool context and review notes: local to the owner, not part of the published source.
 /.impeccable/
+
+# /midterm-markets stress fixture (about 9 MB; node scripts/midterm-markets-fixture.mjs --stress makes it)
+tests/fixtures/midterm-markets/stress-*.json
