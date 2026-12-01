@@ -239,7 +239,7 @@ const bundle = {
   cross_venue: null,
   verdicts: { h1: 'supported', h2: 'inconclusive', h3: 'not_supported', h4: null },
   power: { h2_mde: 0.08, note: 'Synthetic: with this many contested contracts, a miscalibration smaller than the stated size would usually go undetected.' },
-  races: raceRows.map(({ _safe, _fav, ...r }) => r),
+  races: raceRows.map(({ _safe: _s, _fav: _f, ...r }) => (void _s, void _f, r)),
   contracts,
 }
 

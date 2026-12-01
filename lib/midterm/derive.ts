@@ -27,7 +27,7 @@ export interface RaceSeries {
   readonly polymarket?: readonly (readonly [number, number])[]
 }
 
-/** The page's point data, plain arrays (the client's JSON is exactly this). Prices ×1,000,000 (Q); -1 where null. */
+/** The page's point data, plain arrays (the client's JSON is exactly this). Prices ×Q; -1 where null. */
 export interface Points {
   readonly races: {
     readonly n: number
@@ -40,7 +40,6 @@ export interface Points {
     readonly group: readonly number[]
     /** Whether the favourite won at T-0: 1, 0, or -1 for the tie. */
     readonly favWon: readonly number[]
-    readonly winnerLabel: readonly string[]
   }
   readonly contracts: {
     readonly n: number
@@ -52,12 +51,12 @@ export interface Points {
     readonly tercile: readonly number[]
     /** Calibration bin at T-0, from the unrounded price (the research repo's rule, floor(p × 10), the last bin closed). */
     readonly bin: readonly number[]
-    readonly label: readonly string[]
   }
 }
 
-/** Prices are stored ×Q, rounded: six decimals, so no price crosses a bin edge it did not cross in the bundle. */
-export const Q = 1_000_000
+/** Prices are stored ×Q, rounded (a hundredth of a cent: a tenth of a pixel on the widest stage). Bins are computed from
+ *  the unrounded price (`contracts.bin`), so rounding never moves a contract across a bin edge. */
+export const Q = 10_000
 const q = (v: number | null | undefined) => (v == null ? -1 : Math.round(v * Q))
 
 /** The series' price at or before a time, the snapshot rule (no look-ahead). */
@@ -89,7 +88,6 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
   const rp = SNAPS.map(() => [] as number[])
   const group: number[] = []
   const favWon: number[] = []
-  const winnerLabel: string[] = []
   b.races.forEach((r) => {
     const x = r as typeof r & RaceExtras
     const cs = byRace.get(r.race_id) ?? []
@@ -99,7 +97,6 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
       const v = x.winner_p?.[s] ?? (win !== undefined ? b.contracts[win]!.p[s] : null) ?? at(path, snapT[s])
       rp[SNAP_IDX[s]]!.push(q(v))
     }
-    winnerLabel.push(series[r.race_id]?.winner_outcome_label ?? (win !== undefined ? b.contracts[win]!.outcome_label : ''))
     if (r.favorite_won_t0 == null || r.contested_t0 == null) {
       group.push(-1)
       favWon.push(-1)
@@ -144,7 +141,6 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
       p: rp,
       group,
       favWon,
-      winnerLabel,
     },
     contracts: {
       n: b.contracts.length,
@@ -154,7 +150,6 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
       vol: b.contracts.map((c) => (c.vol24h_usd == null ? -1 : Math.round(c.vol24h_usd * 100) / 100)),
       tercile: terc,
       bin: b.contracts.map((c) => (c.p.t0 == null ? -1 : binOf(c.p.t0))),
-      label: b.contracts.map((c) => c.outcome_label),
     },
   }
 }

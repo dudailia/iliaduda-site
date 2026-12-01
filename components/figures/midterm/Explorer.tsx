@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { whenIdle } from '@/components/stage/env'
 import type { Points } from '@/lib/midterm/derive'
 import { FORMATS } from '@/lib/midterm/format'
 import { plot, scale, swarmState } from '@/lib/midterm/layout'
@@ -77,14 +76,13 @@ export function Explorer({
         })
         .catch(() => {})
     }
+    // Only as the reader nears it: a reader who never scrolls this far never downloads it.
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && get(), { rootMargin: '600px' })
     io.observe(el)
-    const cancel = whenIdle(get)
     const ro = new ResizeObserver(() => setWidth(Math.round(el.getBoundingClientRect().width)))
     ro.observe(el)
     return () => {
       io.disconnect()
-      cancel()
       ro.disconnect()
     }
   }, [pointsUrl])

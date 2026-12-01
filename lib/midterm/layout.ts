@@ -59,60 +59,112 @@ function fills(pts: Points, f: Frame) {
 /**
  * A beeswarm: each point keeps its x and takes the y nearest the centre line that touches no point already placed.
  * Points are placed in order of x (ties by index), so the packing is the same everywhere. Offsets from the centre.
+ *
+ * Each placed neighbour within reach blocks an open interval of heights; the intervals are merged, and the point takes
+ * 0 if it is free, or else the nearer end of the merged interval that holds 0. O(k log k) a point, so a pile of
+ * hundreds of races within a cent of a dollar lays out in milliseconds, not seconds.
  */
-export function swarm(xs: ArrayLike<number>, rs: ArrayLike<number>, order: readonly number[], gap = 0.7): Map<number, number> {
-  const placed: { x: number; y: number; r: number }[] = []
+export function swarm(xs: ArrayLike<number>, rs: ArrayLike<number>, order: readonly number[], gap = 0.6): Map<number, number> {
   const out = new Map<number, number>()
   const sorted = [...order].sort((a, b) => xs[a]! - xs[b]! || a - b)
-  let lo = 0
   let rmax = 0
   for (const i of sorted) rmax = Math.max(rmax, rs[i]!)
+  const px: number[] = []
+  const py: number[] = []
+  const pr: number[] = []
+  let lo = 0
+  const iv: [number, number][] = []
   for (const i of sorted) {
     const x = xs[i]!
     const r = rs[i]!
-    while (lo < placed.length && placed[lo]!.x < x - 2 * rmax - gap) lo++
-    const near: { x: number; y: number; r: number }[] = []
-    for (let k = lo; k < placed.length; k++) {
-      const p = placed[k]!
-      if (Math.abs(p.x - x) < p.r + r + gap) near.push(p)
+    while (lo < px.length && px[lo]! < x - 2 * rmax - gap) lo++
+    iv.length = 0
+    for (let k = lo; k < px.length; k++) {
+      const d = pr[k]! + r + gap
+      const dx = px[k]! - x
+      if (Math.abs(dx) >= d) continue
+      const dy = Math.sqrt(d * d - dx * dx)
+      iv.push([py[k]! - dy, py[k]! + dy])
     }
-    let best = 0
-    if (near.length) {
-      const cand = [0]
-      for (const p of near) {
-        const d = p.r + r + gap
-        const dy = Math.sqrt(Math.max(0, d * d - (p.x - x) ** 2))
-        cand.push(p.y + dy, p.y - dy)
+    let y = 0
+    if (iv.length) {
+      iv.sort((a, b) => a[0] - b[0])
+      // Merge, and find the merged interval that holds 0 (open at both ends: touching is allowed).
+      let s0 = iv[0]![0]
+      let e0 = iv[0]![1]
+      let hold: [number, number] | null = null
+      const take = (s: number, e: number) => {
+        if (s < 0 && e > 0) hold = [s, e]
       }
-      cand.sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
-      best = cand.find((y) => near.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + gap) ** 2 - 1e-6)) ?? 0
+      for (let k = 1; k < iv.length; k++) {
+        const [s, e] = iv[k]!
+        if (s < e0) e0 = Math.max(e0, e)
+        else {
+          take(s0, e0)
+          s0 = s
+          e0 = e
+        }
+      }
+      take(s0, e0)
+      if (hold) {
+        const [s, e] = hold as [number, number]
+        y = Math.abs(e) <= Math.abs(s) ? e : s
+      }
     }
-    placed.push({ x, y: best, r })
-    out.set(i, best)
+    px.push(x)
+    py.push(y)
+    pr.push(r)
+    out.set(i, y)
   }
   return out
 }
 
-/** Races at a snapshot's winner price on a domain, the largest radius (≤ rMax) at which the swarm fits ±half. */
-function raceSwarm(pts: Points, sx: (v: number) => number, keep: readonly number[], half: number, rMax: number, snap: number) {
+/** The race swarm at one size, domain, snapshot and set, laid out once (a resize lays it out again). */
+const memo = new WeakMap<Points, Map<string, { xs: Float32Array; ys: Map<number, number>; r: number }>>()
+
+/** Races at a snapshot's winner price on a domain, at the largest radius (≤ rMax) at which the swarm fits ±half. */
+function raceSwarm(pts: Points, sx: (v: number) => number, keep: readonly number[], half: number, rMax: number, snap: number, key: string | null) {
+  let m = memo.get(pts)
+  if (!m) memo.set(pts, (m = new Map()))
+  const hit = key === null ? undefined : m.get(key)
+  if (hit) return hit
   const xs = new Float32Array(pts.races.n)
   for (let i = 0; i < pts.races.n; i++) xs[i] = sx(Math.max(0, pts.races.p[snap]![i]!) / Q)
-  let r = rMax
-  for (;;) {
-    const rs = new Float32Array(pts.races.n).fill(r)
-    const ys = swarm(xs, rs, keep)
+  const lay = (r: number) => {
+    const ys = swarm(xs, new Float32Array(pts.races.n).fill(r), keep)
     let worst = 0
     for (const y of ys.values()) worst = Math.max(worst, Math.abs(y))
-    if (worst + r <= half) return { xs, ys, r }
-    if (r <= 1.3) {
+    return { ys, worst }
+  }
+  const rMin = 1.3
+  let best = lay(rMax)
+  let r = rMax
+  if (best.worst + rMax > half) {
+    // The largest radius that fits, by bisection (packing height grows with the radius).
+    let lo = rMin
+    let hi = rMax
+    best = lay(lo)
+    r = lo
+    if (best.worst + lo <= half) {
+      for (let it = 0; it < 7; it++) {
+        const mid = (lo + hi) / 2
+        const t = lay(mid)
+        if (t.worst + mid <= half) {
+          lo = mid
+          best = t
+          r = mid
+        } else hi = mid
+      }
+    } else {
       // A pile too tall even at the smallest dot (on a phone, the safe races within a cent of a dollar): its heights,
       // which carry no data, are pressed to fit, and the dots overlap into a solid mass. x stays exact.
-      const k = (half - r) / worst
-      for (const [i, y] of ys) ys.set(i, y * k)
-      return { xs, ys, r }
+      const k = (half - r) / best.worst
+      for (const [i, y] of best.ys) best.ys.set(i, y * k)
     }
-    r = Math.max(1.3, r * 0.92)
   }
+  const out = { xs, ys: best.ys, r }
+  if (key !== null) m.set(key, out)
+  return out
 }
 
 export interface SwarmInfo {
@@ -139,7 +191,12 @@ function foldContracts(pts: Points, f: Frame) {
  * Acts 1 and 4: one point per race at the eventual winner's price at a snapshot (3 = T-0), on a domain. `only` keeps
  * some races in view; the others wait unseen where they would be.
  */
-export function swarmState(pts: Points, w: number, h: number, opts: { only?: (race: number) => boolean; domain?: readonly [number, number]; snap?: number } = {}): SwarmInfo {
+export function swarmState(
+  pts: Points,
+  w: number,
+  h: number,
+  opts: { only?: (race: number) => boolean; onlyKey?: string; domain?: readonly [number, number]; snap?: number } = {},
+): SwarmInfo {
   const domain = opts.domain ?? [0, 1]
   const snap = opts.snap ?? T0
   const pl = plot(w, h)
@@ -149,7 +206,9 @@ export function swarmState(pts: Points, w: number, h: number, opts: { only?: (ra
   const keep: number[] = []
   for (let i = 0; i < pts.races.n; i++) if (pts.races.p[snap]![i]! >= 0 && (!opts.only || opts.only(i))) keep.push(i)
   const half = (pl.bottom - pl.top) / 2
-  const { xs, ys, r } = raceSwarm(pts, sx, keep, half, narrow(w) ? 4.4 : 5.4, snap)
+  const key = `${w}|${h}|${domain[0]}|${domain[1]}|${snap}|${opts.onlyKey ?? (opts.only ? 'custom' : 'all')}`
+  // A set without a name (a one-off filter) is laid out fresh; named sets are kept.
+  const { xs, ys, r } = raceSwarm(pts, sx, keep, half, narrow(w) ? 4.4 : 5.4, snap, opts.only && !opts.onlyKey ? null : key)
   const mid = (pl.top + pl.bottom) / 2
   const kept = new Set(keep)
   for (let i = 0; i < pts.races.n; i++) {
@@ -187,7 +246,7 @@ export function contestedDomain(pts: Points): [number, number] {
 /** Act 2: contested races (and, quieter, the between ones) on their own domain. Safe races leave by their own side. */
 export function contestedState(pts: Points, w: number, h: number): SwarmInfo {
   const domain = contestedDomain(pts)
-  const s = swarmState(pts, w, h, { only: (r) => pts.races.group[r] === 1 || pts.races.group[r] === 2, domain })
+  const s = swarmState(pts, w, h, { only: (r) => pts.races.group[r] === 1 || pts.races.group[r] === 2, onlyKey: 'unsafe', domain })
   const pl = plot(w, h)
   for (let i = 0; i < pts.races.n; i++) {
     const g = pts.races.group[i]
