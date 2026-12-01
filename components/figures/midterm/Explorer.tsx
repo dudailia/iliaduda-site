@@ -27,6 +27,13 @@ interface Detail {
 }
 
 const MAP_H = 200
+
+/** Full state names, so "Ohio" finds "OH Senate". */
+const STATE_NAMES: Record<string, string> = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' }
+const searchable = (label: string) => {
+  const code = /^([A-Z]{2})\b/.exec(label)?.[1]
+  return `${label} ${code ? (STATE_NAMES[code] ?? '') : ''}`.toLowerCase()
+}
 const CHART_H = 180
 
 export function Explorer({
@@ -96,9 +103,12 @@ export function Explorer({
 
   const matches = useMemo(() => {
     if (!pts) return []
-    const q = query.trim().toLowerCase()
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
     const out: number[] = []
-    for (let i = 0; i < pts.races.n && out.length < 8; i++) if (!q || pts.races.label[i]!.toLowerCase().includes(q)) out.push(i)
+    for (let i = 0; i < pts.races.n && out.length < 8; i++) {
+      const hay = searchable(pts.races.label[i]!)
+      if (words.every((w) => hay.includes(w))) out.push(i)
+    }
     return out
   }, [pts, query])
 
@@ -120,8 +130,8 @@ export function Explorer({
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setOpen(true)
-      setActive((a) => Math.min(matches.length - 1, a + 1))
+      if (!open) setOpen(true)
+      else setActive((a) => Math.min(matches.length - 1, a + 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((a) => Math.max(0, a - 1))
@@ -252,11 +262,21 @@ function Chart({ detail, width, snapshots, text }: { detail: Detail | null; widt
             </text>
           </g>
         ))}
-        {snapshots.map((s, i) => (
-          <text key={s.label} x={xt(s.t)} y={CHART_H - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'} className="mm-tick" data-num="snap">
-            {s.label}
-          </text>
-        ))}
+        {snapshots.map((s, i) => {
+          // A label too close to the next one (T-1 beside T-0, a day apart on a month's axis) is left out; its tick stays.
+          const next = snapshots[i + 1]
+          const crowded = next !== undefined && xt(next.t) - xt(s.t) < 40
+          return (
+            <g key={s.label}>
+              <line x1={xt(s.t)} x2={xt(s.t)} y1={pl.bottom} y2={pl.bottom + 4} className="mm-rule" />
+              {crowded ? null : (
+                <text x={xt(s.t)} y={CHART_H - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'} className="mm-tick" data-num="snap">
+                  {s.label}
+                </text>
+              )}
+            </g>
+          )
+        })}
         <path d={d} className="mm-path" />
         {end != null ? <circle cx={xt(t1)} cy={yp(end)} r={4} className="mm-dot" /> : null}
       </svg>

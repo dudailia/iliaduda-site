@@ -1208,6 +1208,19 @@
   .mm-step-tall {
     min-height: 240svh;
   }
+  /* Through the long scrub its words stay in view, just under the stage. */
+  .mm-step-tall .mm-step-body {
+    position: sticky;
+    top: calc(min(125vw, 64svh) + 1rem);
+  }
+  @media (min-width: 64rem) {
+    .mm-step-tall .mm-step-body {
+      top: 30svh;
+    }
+  }
+  .mm-stage[data-state='time'] .mm-part.mm-on {
+    transition-delay: 0ms;
+  }
   .mm-step-body {
     max-width: var(--measure);
   }
@@ -1520,6 +1533,9 @@
   }
   .mm-list .mm-list-on {
     background: var(--color-indigo-wash);
+  }
+  .mm-map circle {
+    transition: opacity 200ms var(--ease-out);
   }
   .mm-map {
     display: block;

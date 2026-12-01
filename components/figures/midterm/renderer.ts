@@ -159,6 +159,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
   let vu = 0
   let timeFrames: Frame[] | null = null
   let settledState: State | null = null
+  let scrubStale = true
 
   /** The numeral's dots: a hexagonal grid inside the glyphs, at the pitch that gives just enough of them. */
   function numeral(): Frame | null {
@@ -324,7 +325,9 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     target = next
     fill.set(next.fill)
     // Stagger by the target's x (its price): the field sweeps left to right. A point already moving keeps going now.
-    const order = Array.from({ length: N }, (_, i) => i).sort((i, j) => next.x[i]! - next.x[j]! || i - j)
+    // Points leaving the frame go first, from the outside in; then the rest sweep in by price.
+    const key = (i: number) => (next.a[i]! === 0 && a[i]! > 0.01 ? -1e6 - Math.abs(next.x[i]! - w / 2) : next.x[i]!)
+    const order = Array.from({ length: N }, (_, i) => i).sort((i, j) => key(i) - key(j) || i - j)
     order.forEach((i, rank) => {
       const still = Math.abs(vx[i]!) + Math.abs(vy[i]!) < 1 && Math.abs(x[i]! - next.x[i]!) + Math.abs(y[i]! - next.y[i]!) > 0.05
       launch[i] = stagger && still ? now + (STAGGER * rank) / Math.max(1, N - 1) : now
@@ -463,6 +466,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       if (opts.contestedOnly !== undefined) contestedOnly = opts.contestedOnly
       if (s === state && !toggled) return
       state = s
+      scrubStale = true
       const f = frameFor(s)
       if (f) retarget(f, s !== 'time' && !toggled)
     },
@@ -484,6 +488,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     },
     setTrails(t) {
       trails = t
+      scrubStale = true
     },
     setNumeral(rect, text, font) {
       numeralSpec = { rect, text, font }
@@ -527,6 +532,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       setScale()
       if (changed) {
         timeFrames = null
+        scrubStale = true
         // A resize is not a story: the field is laid out again at once, without flight.
         if (numeralSpec) numeralFrame = numeral()
         const f = frameFor(state)
@@ -540,10 +546,15 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
       if (state === 'time') {
         // The scrub follows the reader's scroll on a quick spring, so a wheel's steps arrive as one motion.
         const p = step(u, vu, uTarget, 18, dt)
+        const was = u
         u = Math.abs(p[0] - uTarget) < 1e-4 && Math.abs(p[1]) < 1e-3 ? uTarget : p[0]
         vu = u === uTarget ? 0 : p[1]
-        target = scrubFrame()
-        if (u !== uTarget) moving = true
+        // Laid out again only when the scrub has moved: at rest, nothing is rebuilt.
+        if (u !== was || !target || scrubStale) {
+          target = scrubFrame()
+          scrubStale = false
+          moving = true
+        }
       }
       if (!target) {
         if (!firstDrawn) return false

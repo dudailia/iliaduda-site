@@ -57,8 +57,10 @@ export function Readout({ data, state, contestedOnly, snap, reduced }: { data: O
       raf.current = requestAnimationFrame(() => setShown(target))
       return
     }
-    const t0 = performance.now()
+    // Timed from the first frame it draws.
+    let t0 = -1
     const tick = (now: number) => {
+      if (t0 < 0) t0 = now
       const k = Math.min(1, (now - t0) / 900)
       const v = k >= 1 ? target : start + (target - start) * EASE_OUT(k)
       from.current = v

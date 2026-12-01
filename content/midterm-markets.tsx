@@ -230,7 +230,7 @@ export function hypotheses(): Hypothesis[] {
           result: () => (
             <>
               Inconclusive (low power). The test finds no miscalibration in <Num k="headline.brier_contested.n" f="int" /> contested contracts, but it could only
-              detect one of about <Num k="power.h2_mde" f="points" /> or more.
+              detect prices pulled about <Num k="power.h2_mde" f="cents" /> or more toward an even chance.
             </>
           ),
         },
@@ -273,8 +273,8 @@ export function hypotheses(): Hypothesis[] {
 }
 
 export const EXPLORER_TEXT = {
-  find: 'Find a race',
-  placeholder: 'A state, an office',
+  find: 'Search by state or office',
+  placeholder: 'Ohio Senate, Texas, House',
   none: 'No race by that name',
   won: 'Won',
   favourite: 'favourite at',

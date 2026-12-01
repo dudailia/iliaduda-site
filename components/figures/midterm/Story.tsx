@@ -290,15 +290,13 @@ interface LiveProps {
 }
 
 function LiveStage({ pts, api, trails, numeralRef, numeral, state, onSettle, mod }: LiveProps & { mod: typeof import('./renderer') }) {
-  const create = useCallback(
-    (env: Parameters<typeof mod.createField>[0]) => {
-      const r = mod.createField(env, pts, api, onSettle)
-      if (trails.current) api.current?.setTrails(trails.current)
-      return r
-    },
-    [mod, pts, api, trails, onSettle],
-  )
-  const stage = useStage(create, { threshold: 0.1, antialias: false })
+  // The kit keeps the latest of this in a ref and calls it once, when the stage starts.
+  const create = (env: Parameters<typeof mod.createField>[0]) => {
+    const r = mod.createField(env, pts, api, onSettle)
+    if (trails.current) api.current?.setTrails(trails.current)
+    return r
+  }
+  const { box, canvas, live } = useStage(create, { threshold: 0.1, antialias: false })
   // The numeral's glyphs, once the canvas is live and the page's serif is in: the same text, drawn in points.
   useEffect(() => {
     const el = numeralRef.current
@@ -328,8 +326,8 @@ function LiveStage({ pts, api, trails, numeralRef, numeral, state, onSettle, mod
     }
   }, [numeral, numeralRef, api])
   useEffect(() => {
-    if (stage.live) api.current?.go(state)
-  }, [stage.live, state, api])
+    if (live) api.current?.go(state)
+  }, [live, state, api])
   // Dev and test only (and ?debug=1): the field's rest check (STORYBOARD, Gates 3).
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && !new URLSearchParams(location.search).has('debug')) return
@@ -345,8 +343,8 @@ function LiveStage({ pts, api, trails, numeralRef, numeral, state, onSettle, mod
     }
   }, [api])
   return (
-    <div ref={stage.box} className="mm-canvas-box" aria-hidden="true">
-      <canvas ref={stage.canvas} className="mm-canvas" style={fade(stage.live)} />
+    <div ref={box} className="mm-canvas-box" aria-hidden="true">
+      <canvas ref={canvas} className="mm-canvas" style={fade(live)} />
     </div>
   )
 }
