@@ -179,6 +179,36 @@ export function Story({
   const live = !!pts && !reduced
   const onSettle = useCallback((s: State) => setSettled(s), [])
 
+  // The calibration step's control, in its own words' place: always in the page's reading and focus order, beside the
+  // sentence that explains it; the stage shows what it does.
+  const toggle = (
+    <div className="mm-toggle" role="radiogroup" aria-label="Which races the calibration counts">
+      {toggleLabels.map((label, i) => {
+        const on = (i === 1) === contestedOnly
+        return (
+          <button
+            key={label}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            className="mm-option"
+            onClick={() => setContestedOnly(i === 1)}
+            onKeyDown={(e) => {
+              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+                e.preventDefault()
+                setContestedOnly((v) => !v)
+                ;(e.currentTarget.parentElement?.children[i === 0 ? 1 : 0] as HTMLElement | undefined)?.focus()
+              }
+            }}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <figure
       id="field"
@@ -214,34 +244,6 @@ export function Story({
             ) : null}
             {size.w > 0 ? <Overlay data={overlay} state={state} w={size.w} h={size.h} snap={snap} contestedOnly={contestedOnly} pts={pts} /> : null}
             <Readout data={overlay} state={state} contestedOnly={contestedOnly} snap={snap} reduced={reduced} />
-            {state === 'calibration' ? (
-              <div className="mm-toggle" role="radiogroup" aria-label="Which races">
-                {toggleLabels.map((label, i) => {
-                  const on = (i === 1) === contestedOnly
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      tabIndex={on ? 0 : -1}
-                      className="mm-option"
-                      onClick={() => setContestedOnly(i === 1)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                          e.preventDefault()
-                          setContestedOnly((v) => !v)
-                          const sib = (e.currentTarget.parentElement?.children[i === 0 ? 1 : 0] as HTMLElement | undefined)
-                          sib?.focus()
-                        }
-                      }}
-                    >
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-            ) : null}
             <span className="mm-fig" aria-hidden="true">
               Fig. 1
             </span>
@@ -250,7 +252,10 @@ export function Story({
         <div ref={stepsRef} className="mm-steps">
           {steps.map((s, i) => (
             <div key={i} data-step={s.state} className={`mm-step ${s.tall ? 'mm-step-tall' : ''}`}>
-              <div className="mm-step-body">{s.body}</div>
+              <div className="mm-step-body">
+                {s.body}
+                {s.state === 'calibration' ? toggle : null}
+              </div>
             </div>
           ))}
         </div>

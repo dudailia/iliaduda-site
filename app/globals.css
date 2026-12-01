@@ -1469,18 +1469,10 @@
     }
   }
   .mm-toggle {
-    position: absolute;
-    right: 20px;
-    top: 66px;
-    z-index: 4;
+    margin-top: 1rem;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-  }
-  @media (min-width: 64rem) {
-    .mm-toggle {
-      right: 32px;
-      top: 48px;
-    }
   }
   .mm-option {
     min-height: 32px;
