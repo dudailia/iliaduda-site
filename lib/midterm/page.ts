@@ -19,6 +19,16 @@ export function pagePoints() {
   return points(load().bundle, series())
 }
 
+/**
+ * The data files' version: the bundle's SHA-256 and the format of the derived files. Every client URL carries it, so a
+ * browser holding an older file (cached for an hour) never pairs it with newer code: a new bundle or a new format is a
+ * new URL. Bump FORMAT whenever derive.ts or trails.ts change what they write.
+ */
+const FORMAT = 2
+export function dataVersion(): string {
+  return `${FORMAT}-${load().sha256.slice(0, 12)}`
+}
+
 /** The research repository, where the pre-registration and the analysis live. */
 export const RESEARCH_REPO = 'https://github.com/dudailia/midterm-markets'
 

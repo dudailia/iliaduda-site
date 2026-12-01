@@ -10,7 +10,7 @@ import { papers } from '@/content/papers'
 import { CONTESTED, SAFE } from '@/lib/midterm/derive'
 import { FORMATS, day, short } from '@/lib/midterm/format'
 import { load } from '@/lib/midterm/load'
-import { RESEARCH_REPO, title, titleParts, verdicts } from '@/lib/midterm/page'
+import { RESEARCH_REPO, dataVersion, title, titleParts, verdicts } from '@/lib/midterm/page'
 import { SNAPS } from '@/lib/midterm/types'
 import { pageMeta } from '@/lib/meta'
 
@@ -22,7 +22,6 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 
-const POINTS = '/data/midterm-markets/points.json'
 
 function overlayData(): OverlayData {
   const b = load().bundle
@@ -79,6 +78,8 @@ function Table() {
 
 export default function MidtermMarkets() {
   const { bundle: b, fixture, sha256 } = load()
+  const v_ = `?v=${dataVersion()}`
+  const POINTS = `/data/midterm-markets/points.json${v_}`
   const v = verdicts()
   const tag = b.meta.prereg_tag
   return (
@@ -112,7 +113,7 @@ export default function MidtermMarkets() {
           steps={steps()}
           overlay={overlayData()}
           pointsUrl={POINTS}
-          trailsUrl="/data/midterm-markets/trails.json"
+          trailsUrl={`/data/midterm-markets/trails.json${v_}`}
           toggleLabels={['All races', 'Contested races']}
           caption={
             <>
@@ -132,7 +133,7 @@ export default function MidtermMarkets() {
           <div className="mt-6">
             <Explorer
               pointsUrl={POINTS}
-              raceUrl="/data/midterm-markets/race/{id}"
+              raceUrl={`/data/midterm-markets/race/{id}${v_}`}
               snapshots={SNAPS.map((s, i) => ({ label: SNAP_LABELS[i]!, t: Date.parse(b.meta.snapshots[s]) / 1000 }))}
               text={EXPLORER_TEXT}
             />
