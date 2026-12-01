@@ -36,8 +36,8 @@ export function source(env: Env = process.env, root = process.cwd()): { file: st
   }
   if (fixtureAllowed(env)) return { file: join(root, env.MM_FIXTURE_STRESS === '1' ? STRESS : FIXTURE), fixture: true }
   const file = join(root, REAL)
-  if (!existsSync(file)) {
-    throw new Error(`midterm-markets: ${REAL} is missing. The page builds from the research repo's real bundle (MM_FIXTURE=1 reads the fixture locally).`)
+  if (!existsSync(/*turbopackIgnore: true*/ file)) {
+    throw new Error(`midterm-markets: ${REAL} is missing. The page builds from the research repo's real bundle (the fixture is read locally only, with MM_FIXTURE set to 1).`)
   }
   return { file, fixture: false }
 }
@@ -67,7 +67,8 @@ let cached: Loaded | null = null
 export function load(env: Env = process.env, root = process.cwd()): Loaded {
   if (cached && env === process.env && root === process.cwd()) return cached
   const { file, fixture } = source(env, root)
-  const raw = readFileSync(file)
+  // Read at build time only: every route that reads it is prerendered, so no server code traces the project.
+  const raw = readFileSync(/*turbopackIgnore: true*/ file)
   const bundle = check(validate(JSON.parse(raw.toString('utf8'))), fixture)
   const out = { bundle, fixture, sha256: createHash('sha256').update(raw).digest('hex'), bytes: raw.length }
   if (env === process.env && root === process.cwd()) cached = out

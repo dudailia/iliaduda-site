@@ -36,7 +36,7 @@ export const narrow = (w: number) => w < 560
 /** The plot's box inside the stage: room above for the readout, below for the axis. */
 export function plot(w: number, h: number): Plot {
   const n = narrow(w)
-  return { left: n ? 20 : 32, right: w - (n ? 20 : 32), top: n ? 104 : 120, bottom: h - (n ? 44 : 52) }
+  return { left: n ? 30 : 40, right: w - (n ? 30 : 40), top: n ? 104 : 120, bottom: h - (n ? 44 : 52) }
 }
 
 /** A domain of prices onto the plot's width. */
@@ -103,8 +103,15 @@ function raceSwarm(pts: Points, sx: (v: number) => number, keep: readonly number
     const ys = swarm(xs, rs, keep)
     let worst = 0
     for (const y of ys.values()) worst = Math.max(worst, Math.abs(y))
-    if (worst + r <= half || r <= 1.2) return { xs, ys, r }
-    r = Math.max(1.2, r * 0.92)
+    if (worst + r <= half) return { xs, ys, r }
+    if (r <= 1.3) {
+      // A pile too tall even at the smallest dot (on a phone, the safe races within a cent of a dollar): its heights,
+      // which carry no data, are pressed to fit, and the dots overlap into a solid mass. x stays exact.
+      const k = (half - r) / worst
+      for (const [i, y] of ys) ys.set(i, y * k)
+      return { xs, ys, r }
+    }
+    r = Math.max(1.3, r * 0.92)
   }
 }
 

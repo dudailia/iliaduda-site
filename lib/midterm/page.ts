@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs'
+import { points, type RaceSeries } from './derive'
+import { fmt } from './format'
+import { load, seriesFile } from './load'
+import { verdict, type Verdict } from './types'
+
+/**
+ * Everything the /midterm-markets page and its static data routes read, in one place, at build time. Server only:
+ * it reads files with fs.
+ */
+
+let seriesCache: Readonly<Record<string, RaceSeries>> | null = null
+export function series(): Readonly<Record<string, RaceSeries>> {
+  if (!seriesCache) seriesCache = (JSON.parse(readFileSync(/*turbopackIgnore: true*/ seriesFile(), 'utf8')) as { series: Record<string, RaceSeries> }).series
+  return seriesCache
+}
+
+export function pagePoints() {
+  return points(load().bundle, series())
+}
+
+/** The research repository, where the pre-registration and the analysis live. */
+export const RESEARCH_REPO = 'https://github.com/dudailia/midterm-markets'
+
+export function title(): string {
+  const b = load().bundle
+  return `Polymarket called ${fmt(b, 'headline.accuracy_all.value', 'pct0')} of the 2026 midterms, and ${fmt(b, 'headline.accuracy_contested.value', 'pct0')} of the close races`
+}
+
+export function verdicts(): { h1: Verdict | null; h2: Verdict | null; h3: Verdict | null; h4: Verdict | null } {
+  const v = load().bundle.verdicts
+  return { h1: verdict(v.h1), h2: verdict(v.h2), h3: verdict(v.h3), h4: verdict(v.h4 ?? null) }
+}
