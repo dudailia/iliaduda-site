@@ -12,6 +12,8 @@ import { CONTESTED, SAFE } from '@/lib/midterm/derive'
 import { FORMATS, day, short } from '@/lib/midterm/format'
 import { load } from '@/lib/midterm/load'
 import { POLYMARKET_API, POLYMARKET_TERMS, RESEARCH_REPO, dataVersion, title, titleParts, verdicts } from '@/lib/midterm/page'
+import { staticUrl } from '@/lib/midterm/static'
+import { assertStaticData } from '@/lib/midterm/static-check'
 import { SNAPS } from '@/lib/midterm/types'
 import { pageMeta } from '@/lib/meta'
 
@@ -76,7 +78,9 @@ function Table() {
 export default function MidtermMarkets() {
   const { bundle: b, fixture, sha256 } = load()
   const v_ = `?v=${dataVersion()}`
-  const POINTS = `/data/midterm-markets/points.json${v_}`
+  // Fig. 1's files are static, in public/ (D69); the build fails if either differs from this bundle's derivation.
+  assertStaticData()
+  const POINTS = staticUrl('points.json', dataVersion())
   const v = verdicts()
   return (
     <Shell>
@@ -109,7 +113,7 @@ export default function MidtermMarkets() {
           steps={steps()}
           overlay={overlayData()}
           pointsUrl={POINTS}
-          trailsUrl={`/data/midterm-markets/trails.json${v_}`}
+          trailsUrl={staticUrl('trails.json', dataVersion())}
           toggleLabels={['All races', 'Contested races']}
           caption={
             <>

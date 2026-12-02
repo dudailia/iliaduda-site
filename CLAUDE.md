@@ -11,7 +11,7 @@ Standing rules: never merge, never push to main, `git add <paths>` (never `-a`),
 
 ## /midterm-markets
 
-- **Data:** `public/data/midterm-markets.json` and `-series.json` are written by the research repo (`~/code/midterm-markets`, `make site-data`), read at build time only (`lib/midterm/load.ts`). The page derives its points in `lib/midterm/derive.ts` and lays them out in `lib/midterm/layout.ts`; the WebGL field (`components/figures/midterm/renderer.ts`), the still SVG fallback and the tests all use the same layout.
+- **Data:** `public/data/midterm-markets.json` and `-series.json` are written by the research repo (`~/code/midterm-markets`, `make site-data`), read at build time only (`lib/midterm/load.ts`). Fig. 1's client files, `public/data/midterm-markets/points.json` and `trails.json`, are derived from the bundle and committed beside it. **After every `make site-data`, run `pnpm data:midterm` and commit them**: `tests/midterm-static-data.test.ts` and the page's build both fail while they are stale (D69). The page derives its points in `lib/midterm/derive.ts` and lays them out in `lib/midterm/layout.ts`; the WebGL field (`components/figures/midterm/renderer.ts`), the still SVG fallback and the tests all use the same layout.
 - **Fixture:** `tests/fixtures/midterm-markets/` (`node scripts/midterm-markets-fixture.mjs`, `--stress` for about 6,000 contracts). It is read only with `MM_FIXTURE=1` outside Vercel. Every other build refuses a synthetic or missing bundle.
 - **Gates:** `tests/midterm-gates.test.ts` (real data, no literal numbers in copy, palette by hue range); `tests/midterm-parity.test.ts` (every drawn count equals the bundle's). `bash scripts/midterm-gate-proof.sh` proves each gate red, then green.
 
@@ -26,7 +26,7 @@ Standing rules: never merge, never push to main, `git add <paths>` (never `-a`),
 | Total blocking time | | 122–132 ms | Lighthouse mobile |
 | CLS | ≤ 0.01 | 0 | Lighthouse mobile |
 | Lighthouse | perf ≥ 90, a11y 100 | perf 95–96, a11y 100 | Lighthouse mobile, local production build |
-| Transfer, initial load | ≤ 320,000 B (own block, D14) | **279,467 B on the Vercel preview** (2026-12-01, with post_hoc and the quoted pre-registration); 327,456 B locally, where `next start` sends the route JSON uncompressed | Lighthouse `total-byte-weight` |
+| Transfer, initial load | ≤ 320,000 B (own block, D14) | **279,467 B on the Vercel preview** (2026-12-01, with post_hoc and the quoted pre-registration); 283,753 B locally (2026-12-02, Lighthouse mobile on `next start`; points.json now a gzipped static file at 16,901 B, D69) | Lighthouse `total-byte-weight` |
 | JS on the route | | 163,729 B gzip in all: the shared framework, plus the page's island (13.5 KB gzip) and the field's renderer (5.3 KB gzip, loaded on idle) | Lighthouse network requests and `.next/static/chunks` |
 | Layout of every state | | About 115 ms all together on a laptop CPU, each computed only when its state is reached | vitest benchmark over `lib/midterm/layout.ts` |
 

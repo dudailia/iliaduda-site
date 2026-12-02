@@ -45,7 +45,15 @@ const nextConfig: NextConfig = {
   // The other security headers stay in vercel.json; the CSP lives here because
   // it has to know which kind of deployment it is on.
   async headers() {
-    return [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: csp }] }]
+    return [
+      { source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
+      // /midterm-markets' Fig. 1 files are static files in public/ (D69). They keep the hour their routes had: each URL
+      // carries the data version, so a new bundle is a new URL.
+      {
+        source: '/data/midterm-markets/:file(points|trails).json',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' }],
+      },
+    ]
   },
 
   // Old URLs have been pasted into email, so they keep working. Permanent (308)

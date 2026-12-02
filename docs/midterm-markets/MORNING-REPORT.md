@@ -6,7 +6,7 @@
 - **Preview** (Vercel, SSO-protected):
   - the code at aedddb9 (checked tonight: card, compression): https://iliaduda-site-1dyofzouz-dudailias-projects.vercel.app/midterm-markets
   - branch alias, always the latest push: https://iliaduda-site-git-midterm-markets-dudailias-projects.vercel.app/midterm-markets
-- **Branch:** `midterm-markets` pushed (aedddb9 is the code; the commit after it adds only this report). main is an ancestor: no rebase needed tonight.
+- **Branch:** `midterm-markets` pushed. aedddb9 is the overnight code and f2dbaaf this report; the 2 Dec commit after them is D69 (below). main is an ancestor, so no rebase is needed.
 - **Status:** the paper is live-ready (`status: 'published'`, no `noindex`, D54), because the research repo is PUBLIC and `prereg-v1` is tagged. Nothing reaches production until you merge.
 - **Data:**
   - The bundle is byte-identical to `results/site/` at research HEAD e00c1a4. The three commits after the outputs touch only the README, CI and tests (D45, D62).
@@ -16,6 +16,26 @@
   - the research figures a–d, from research HEAD (D63)
   - `carousel.pdf` (7 slides) and `carousel/slide-1..7.png` (D60)
   - `compare/hyperframes-cut.mp4`: the HyperFrames version that was not kept (D58)
+
+## 2 Dec, morning: Fig. 1's files moved into public/ (D69, your answer to D64)
+
+- **The files:** `points.json` and `trails.json` are committed in `public/data/midterm-markets/`, and their two route handlers are gone.
+  - They are byte-identical to what the preview's routes served (63,361 B and 154,451 B, compared with `vercel curl`).
+  - The URLs, their `?v=` version and the one-hour cache are unchanged.
+- **Kept in step with the bundle:**
+  - `pnpm data:midterm` rewrites both files from the real bundle. Run it after every `make site-data` (CLAUDE.md says so).
+  - `tests/midterm-static-data.test.ts` fails while either file is stale, and so does the page's own build (`lib/midterm/static-check.ts`). A stale file can't deploy.
+- **The fixture:** a fixture build asks for `/data/midterm-markets/fixture/*`, a route that is a 404 on every real build. Checked under `MM_FIXTURE=1 next dev`; nothing synthetic is written to `public/`.
+- **Compression:** `next start` now gzips both files (points.json 16,901 B on the wire), so the D64 exception is removed from `lighthouserc.json`. `uses-text-compression` passes on /midterm-markets.
+- **Local transfer:** 283,753 B, down from 327,456 B, under the 320,000 B budget.
+- **Full check:** all green at 10:05:
+  - typecheck and lint;
+  - 1,324 unit tests (73 files);
+  - the build;
+  - e2e: 812 passed, 76 skipped, 0 failed;
+  - every Lighthouse assertion on all 15 URLs.
+- **Screenshots:** headless Chromium and WebKit at 390x844 and 1440x900. Every act and the explorer drew from the static files, with 0 overflow and 0 errors. `screenshots/c1/d69-static-files.png` shows the swarm and the night of the count in WebKit, the night of the count in Chromium, and Favourite lost.
+- **Video and cover:** not re-rendered. Nothing visible changed.
 
 ## What changed overnight
 
@@ -76,6 +96,7 @@
 | Frame rate, WebKit 375x667, 390x844 and 430x932 | 30 fps at every act. That is headless WebKit's own clock: a blank page measures the same 33 ms. The night of the count's worst frame fell from 134–161 ms to 54 ms (D67). |
 | Overflow and errors, 14 screenshot runs | 0 horizontal overflow, 0 page or console errors |
 | Lighthouse LCP on the preview (D57) | 1.60, 2.16, 2.16 s |
+| Transfer, local `next start` (2 Dec, D69) | 283,753 B, with points.json gzipped to 16,901 B (was 327,456 B) |
 | Data routes on Vercel | `content-encoding: br` |
 | Link preview card in the built HTML | Checked on the preview: title, description, canonical, `og:type article`, a 1200x627 PNG (title, the swarm in teal, the host line) for Open Graph and `summary_large_image`. On production the host line and canonical read the production domain; `noindex` is preview-only (app/layout.tsx). |
 
@@ -124,16 +145,17 @@
 | D61 | Favourite lost: toggle, list, map, from the bundle |
 | D62 | "…, when the first polls closed" |
 | D63 | Research figures refreshed from HEAD |
-| D64 | Local Lighthouse compression assertion off for /midterm-markets only (the server's quirk; Vercel compresses) |
+| D64 | Local Lighthouse compression assertion off for /midterm-markets only (superseded by D69) |
 | D65 | Second motion pass: the fixes and the declined items |
 | D66 | Impeccable: 12 px labels, the 1 px rule, DESIGN.md |
 | D67 | Act 4's swarms laid out ahead of arrival |
 | D68 | Favourite lost: three strengths on the map |
+| D69 | (2 Dec, your answer) points.json and trails.json are static files in `public/`, kept in step by a test and the build; the D64 exception is removed |
 
 ## Check before merging
 
 1. **`iliaduda-site/tree/main/lib/midterm`** (the page's "page" link) 404s until this branch is in main. Click it after the merge.
-2. **D64:** the local Lighthouse run no longer asserts text compression on /midterm-markets. The alternative is moving `points.json` and `trails.json` into `public/`, which needs a build step that `next dev` lacks. Your call.
+2. ~~**D64:** the compression assertion.~~ **Resolved by D69:** the files are in `public/` and the assertion is back. From now on, `make site-data` must be followed by `pnpm data:midterm`. The test and the build fail until it is.
 3. **DESIGN.md** gains a /midterm-markets paragraph in Figures › Motion, a line in the reduced-motion list and one in the Contents list. Read them as the design record.
 4. **Site-wide, left for you:**
    - The Contents miniatures redraw while at rest (shared `components/thumbs/live.ts`).

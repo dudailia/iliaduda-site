@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "data:midterm": "MM_WRITE=1 vitest run tests/midterm-static-data.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:cross": "playwright test -c playwright.cross.config.ts",
     "test:lh": "lhci autorun",
