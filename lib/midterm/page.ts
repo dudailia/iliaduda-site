@@ -32,6 +32,10 @@ export function dataVersion(): string {
 /** The research repository, where the pre-registration and the analysis live. */
 export const RESEARCH_REPO = 'https://github.com/dudailia/midterm-markets'
 
+/** Where the data comes from, credited on the page: Polymarket's public API (its documentation), under its terms. */
+export const POLYMARKET_API = 'https://docs.polymarket.com'
+export const POLYMARKET_TERMS = 'https://polymarket.com/tos'
+
 export function title(): string {
   const b = load().bundle
   return `Polymarket called ${fmt(b, 'headline.accuracy_all.value', 'pct0')} of the 2026 midterms, and ${fmt(b, 'headline.accuracy_contested.value', 'pct0')} of the close races`

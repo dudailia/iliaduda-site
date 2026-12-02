@@ -1,5 +1,6 @@
 'use client'
 
+import { vtStyle } from '@/components/FigureFrame'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { fade, useStage } from '@/components/stage/useStage'
 import { supportsWebGL2, useReducedMotion, whenIdle, saveData } from '@/components/stage/env'
@@ -224,7 +225,7 @@ export function Story({
       </span>
       <div className="mm-grid">
         <div className="mm-stage-wrap">
-          <div ref={stageRef} className="mm-stage" data-state={state}>
+          <div ref={stageRef} className="mm-stage" data-state={state} style={vtStyle('midterm-markets')}>
             <p ref={numeralRef} className="mm-numeral" aria-hidden="true" data-num="numeral" style={{ opacity: state === 'numeral' ? undefined : 0 }}>
               {numeral}
             </p>

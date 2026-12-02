@@ -5,22 +5,19 @@ import { Explorer } from '@/components/figures/midterm/Explorer'
 import type { OverlayData } from '@/components/figures/midterm/Overlay'
 import { Register } from '@/components/figures/midterm/Register'
 import { Story } from '@/components/figures/midterm/Story'
-import { CI_LEVEL, EXPLORER_TEXT, OVERLAY_TEXT, SNAP_LABELS, hypotheses, steps } from '@/content/midterm-markets'
+import { CI_LEVEL, EXPLORER_TEXT, OVERLAY_TEXT, PostHoc, SNAP_LABELS, hypotheses, steps } from '@/content/midterm-markets'
+import { PREREG_README } from '@/content/midterm-markets-prereg'
 import { papers } from '@/content/papers'
 import { CONTESTED, SAFE } from '@/lib/midterm/derive'
 import { FORMATS, day, short } from '@/lib/midterm/format'
 import { load } from '@/lib/midterm/load'
-import { RESEARCH_REPO, dataVersion, title, titleParts, verdicts } from '@/lib/midterm/page'
+import { POLYMARKET_API, POLYMARKET_TERMS, RESEARCH_REPO, dataVersion, title, titleParts, verdicts } from '@/lib/midterm/page'
 import { SNAPS } from '@/lib/midterm/types'
 import { pageMeta } from '@/lib/meta'
 
 const paper = papers.find((p) => p.slug === 'midterm-markets')!
 
-export const metadata = {
-  ...pageMeta('/midterm-markets', title(), paper.description),
-  // Not public until the owner approves it (DECISIONS.md, D25): pending, and never indexed meanwhile.
-  robots: { index: false, follow: false },
-}
+export const metadata = pageMeta('/midterm-markets', title(), paper.description)
 
 
 function overlayData(): OverlayData {
@@ -81,7 +78,6 @@ export default function MidtermMarkets() {
   const v_ = `?v=${dataVersion()}`
   const POINTS = `/data/midterm-markets/points.json${v_}`
   const v = verdicts()
-  const tag = b.meta.prereg_tag
   return (
     <Shell>
       <article data-paper="midterm-markets" data-fixture={fixture ? 'true' : undefined}>
@@ -103,7 +99,7 @@ export default function MidtermMarkets() {
                 ),
               )}
             </h1>
-            <p className="text-meta mt-3 font-mono text-graphite">{paper.byline}</p>
+            <p className="text-meta mt-3 font-mono text-graphite">{`${paper.byline} · ${paper.figureNote}`}</p>
           </div>
         </Row>
 
@@ -119,7 +115,7 @@ export default function MidtermMarkets() {
             <>
               Fig. 1. Every race and every contract in the study, one point each, from the research repository&rsquo;s bundle. A filled point is a favourite
               that won (a race) or an outcome that won (a contract); an open ring is the opposite. Prices are the last trade on Polymarket at or before each
-              snapshot.
+              snapshot. Data: <a href={POLYMARKET_API}>Polymarket public API</a>.
             </>
           }
           table={<Table />}
@@ -143,7 +139,7 @@ export default function MidtermMarkets() {
 
         <Section heading="What was tested" id="hypotheses">
           <p>
-            Three hypotheses were fixed in a pre-registration before any price was analysed, each with its three possible outcomes written out. The result
+            Three hypotheses were fixed in the pre-registration, each with its three possible outcomes written out. The result
             reached one of them; the other two are left as they were written.
           </p>
           <div className="mt-6">
@@ -175,19 +171,25 @@ export default function MidtermMarkets() {
             outcome contract, in ten equal price bins. H2 is a Spiegelhalter test on the contested contracts, with its power stated beside it; H3 is a bootstrap
             of the difference in Brier scores between the thinnest and thickest thirds by volume.
           </p>
-          <Annotated
-            note={
-              <>
-                Raw prices were cached, unexamined, just before the tag: Polymarket&rsquo;s fine-grained history expires. The pre-registration records it.
-              </>
-            }
-          >
+          <p>The research repository&rsquo;s README states how the study was pre-registered, and the page repeats it word for word:</p>
+          <blockquote className="mm-prereg" data-quoted="prereg">
             <p>
-              The pre-registration was frozen as the tag <span className="font-mono text-[0.9em]" data-num="tag">{tag ?? 'prereg-v1'}</span> before any price was analysed;
-              later changes would be listed as deviations, and there are none. Twenty races were checked by hand against reported results, and every
-              settlement matched.
+              {PREREG_README.map((part, i) =>
+                typeof part === 'string' ? (
+                  part
+                ) : (
+                  <a key={i} href={part.href} className={part.code ? 'mm-code' : undefined}>
+                    {part.text}
+                  </a>
+                ),
+              )}
             </p>
-          </Annotated>
+          </blockquote>
+          <p>
+            None of the changes logged there alters a hypothesis, threshold, metric, contract set or verdict. In a random sample of twenty races, every
+            settlement matched results attributed to the Associated Press.
+          </p>
+          <PostHoc />
           <p>
             Kalshi lists most of these races too, and its own tallies are among the reports above. Its data terms do not allow this use, so it is cited and
             not measured.
@@ -196,8 +198,10 @@ export default function MidtermMarkets() {
 
         <Meta
           rows={[
+            ['data', <span key="a"><a href={POLYMARKET_API}>Polymarket public API</a> · <a href={POLYMARKET_TERMS}>terms of use</a></span>],
             ['research', <a key="r" href={RESEARCH_REPO}>github.com/dudailia/midterm-markets</a>],
-            ['commit', <span key="c" className="break-all" data-num="commit">{b.meta.research_commit}</span>],
+            ['pre-registration', <a key="t" href={`${RESEARCH_REPO}/tree/${b.meta.prereg_tag}`} data-num="tag">{b.meta.prereg_tag}</a>],
+            ['commit', <a key="c" href={`${RESEARCH_REPO}/commit/${b.meta.research_commit}`} className="break-all" data-num="commit">{b.meta.research_commit}</a>],
             ['bundle', <span key="s" className="break-all" data-num="commit">sha256 {sha256}</span>],
             ['data pulled', <span key="d" data-num="date">{day(b.meta.data_pulled_at)}</span>],
             ['page', <a key="p" href="https://github.com/dudailia/iliaduda-site/tree/main/lib/midterm">lib/midterm</a>],

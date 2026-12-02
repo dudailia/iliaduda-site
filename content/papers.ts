@@ -53,20 +53,20 @@ export interface Paper {
 
 export const papers: readonly Paper[] = [
   {
-    // Pending until the owner approves it (docs/midterm-markets/DECISIONS.md, D25): on previews only, never in the
-    // sitemap or the production build. Its numbers live on the page, from the research bundle; none are written here.
+    // Published once its research repository was public with the prereg-v1 tag (docs/midterm-markets/DECISIONS.md).
+    // Its numbers live on the page, from the research bundle; none are written here.
     slug: 'midterm-markets',
     href: '/midterm-markets',
     title: 'How Polymarket called the 2026 midterms, once the safe seats are taken out',
     abstract:
-      'A study of every Senate, House and governor race Polymarket priced on the eve of the 2026 midterms, its tests fixed before any price was analysed. The favourites’ record is real, and it is mostly made of races that were never in doubt; the page measures how the market did in the races that were, on calibration, accuracy and liquidity, every point drawn from the study’s published bundle.',
+      'A study of every Senate, House and governor race Polymarket priced on the eve of the 2026 midterms, its plan, thresholds and tests committed and tagged before any prices were analyzed. The favourites’ record is real, and it is mostly made of races that were never in doubt; the page measures how the market did in the races that were, on calibration, accuracy and liquidity, every point drawn from the study’s published bundle.',
     standfirst:
       'Every race of the 2026 midterms on Polymarket, one point each: how the favourites’ record held up once the races that were never close are taken out.',
     dek: 'Every 2026 midterm race on Polymarket as one point: the favourites’ record, and how it held up in the races that were actually close.',
     description: 'Every 2026 midterm race on Polymarket as one point: how the favourites’ record held up once the races that were never close are taken out.',
-    figureNote: 'Polymarket data',
-    byline: 'Independent research · December 2026 · Polymarket data',
-    status: 'pending',
+    figureNote: 'Polymarket public data',
+    byline: 'Independent research · December 2026',
+    status: 'published',
   },
   {
     slug: 'vol-surface',

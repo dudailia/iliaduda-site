@@ -1165,6 +1165,19 @@
   }
 }
 
+/* The paper's Contents thumbnail on home, in its own teal (the house indigo is blue; D41): the claim tokens only,
+   on the thumbnail alone. */
+[data-thumb-hue='market'] {
+  --color-indigo: #008573;
+  --color-indigo-wash: #ebe8e1;
+}
+@media (prefers-color-scheme: dark) {
+  [data-thumb-hue='market'] {
+    --color-indigo: #2aa896;
+    --color-indigo-wash: #26282c;
+  }
+}
+
 @layer components {
   .mm-title {
     text-wrap: balance;
@@ -1228,6 +1241,61 @@
   }
   .mm-quiet-p {
     color: var(--color-graphite);
+  }
+  /* The README's pre-registration statement, quoted: set off by the register's 2px rule, in the body's size and ink. */
+  .mm-prereg {
+    margin-block: 1rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-rule);
+  }
+  /* The research repo's post-hoc label, beside each number outside the pre-registration: quieter than the sentence. */
+  .mm-posthoc {
+    color: var(--color-graphite);
+    font-size: var(--text-note);
+  }
+  /* Method's one visible table: hairline rows, figures right-aligned in tabular lining numerals; at 375px its four
+     columns fit, the interval wrapping under its rate. */
+  .mm-ph-table {
+    width: 100%;
+    margin-block: 1rem;
+    border-collapse: collapse;
+    font-size: var(--text-note);
+    line-height: var(--text-note--line-height);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .mm-ph-table caption {
+    caption-side: top;
+    text-align: left;
+    padding-bottom: 0.5rem;
+  }
+  .mm-ph-table th,
+  .mm-ph-table td {
+    padding: 0.4rem 0.75rem 0.4rem 0;
+    border-top: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  .mm-ph-table thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-graphite);
+  }
+  .mm-ph-table .mm-num {
+    text-align: right;
+  }
+  .mm-ph-table tr > :last-child {
+    padding-right: 0;
+  }
+  .mm-ph-ci {
+    display: block;
+    white-space: nowrap;
+    color: var(--color-graphite);
+    font-size: var(--text-meta);
+  }
+  .mm-code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
   }
   .mm-press {
     margin-top: 0.5rem;

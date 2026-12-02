@@ -88,7 +88,7 @@ export function allowPhone(text: string, where: string): string {
  */
 export const ALLOWED_PREREG = {
   routes: ['/midterm-markets'],
-  files: ['app/(pages)/midterm-markets/', 'components/figures/midterm/', 'content/midterm-markets.tsx', 'lib/midterm/'],
+  files: ['app/(paper)/midterm-markets/', 'components/figures/midterm/', 'content/midterm-markets.tsx', 'content/midterm-markets-prereg.ts', 'lib/midterm/'],
 } as const
 
 /** The text a ban is checked against: on this paper's own route or files, its pre-registration words taken out. */

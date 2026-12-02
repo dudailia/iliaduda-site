@@ -104,3 +104,22 @@ for (const [name, bundleFile, seriesFile] of sources) {
     })
   })
 }
+
+describe('post-hoc numbers agree with the pre-registered ones they share', () => {
+  const b = JSON.parse(readFileSync('public/data/midterm-markets.json', 'utf8')) as import('@/lib/midterm/types').Bundle
+  it.skipIf(!b.post_hoc)('the contested band is the headline\'s contested accuracy', () => {
+    const c = b.post_hoc!.implied_vs_actual.contested
+    expect(c.n).toBe(b.headline.accuracy_contested.n)
+    expect(c.win_rate).toBeCloseTo(b.headline.accuracy_contested.value, 12)
+    expect(c.wins).toBe(Math.round(c.n * c.win_rate))
+    expect(b.post_hoc!.h2_per_race.n).toBe(b.headline.accuracy_contested.n)
+  })
+  it.skipIf(!b.post_hoc)('the three bands count every race with a single favourite', () => {
+    const v = b.post_hoc!.implied_vs_actual
+    expect(v.safe.n + v.between.n + v.contested.n).toBe(b.headline.accuracy_all.n)
+    expect(v.safe.n).toBe(Math.round(b.headline.share_safe.value * b.headline.share_safe.n))
+    expect(v.safe.wins + v.between.wins + v.contested.wins).toBe(Math.round(b.headline.accuracy_all.value * b.headline.accuracy_all.n))
+    expect(b.post_hoc!.label).toMatch(/post-hoc/)
+  })
+})
+

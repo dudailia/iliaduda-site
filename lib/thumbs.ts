@@ -15,6 +15,9 @@ import { membraneShape } from './minis/membrane'
 import { TH, TW, type Pts, type Shape } from './minis/shape'
 import smile from './volsurface/snapshot.json'
 import { essviSlice, sliceVol, ssviSlice } from './volsurface/ssvi'
+import { SAFE } from './midterm/derive'
+import { plot, scale, swarmState } from './midterm/layout'
+import { pagePoints } from './midterm/page'
 
 /**
  * Miniatures of each paper's Fig. 1, drawn from the same data: for the
@@ -24,6 +27,8 @@ import { essviSlice, sliceVol, ssviSlice } from './volsurface/ssvi'
  */
 
 export { TH, TW } from './minis/shape'
+
+export type DotGroup = 'safe' | 'contested' | 'other'
 
 export interface Thumb {
   /** Context marks: drawn in the rule or wash color. */
@@ -36,6 +41,18 @@ export interface Thumb {
   readonly quiet?: readonly (readonly [number, number, number, number])[]
   /** What a live miniature needs beyond the picture (components/thumbs/minis/), as the SVG's `data-mini`. */
   readonly mini?: string
+  /**
+   * Points, for a figure made of them (/midterm-markets), by group (`safe`, `contested`, `other`: the paper's own groups,
+   * from the bundle): the filled ones as one path a group of zero-length round-capped segments (a few bytes a point),
+   * the open ones as rings, all of radius `r` in the box's units. The live miniature moves them by group.
+   */
+  readonly dots?: {
+    readonly filled: Readonly<Record<DotGroup, string>>
+    readonly rings: readonly (readonly [number, number, DotGroup])[]
+    readonly r: number
+  }
+  /** The data hue the claim is drawn in: the house indigo, or a paper's own (its CSS in globals.css). */
+  readonly hue?: 'market'
 }
 
 const line = (pts: readonly (readonly [number, number])[]) =>
@@ -151,9 +168,53 @@ function bcs(): Thumb {
   }
 }
 
-
+function midterm(): Thumb {
+  // Fig. 1 of /midterm-markets at its second state, the swarm: every race at its eventual winner's price on election
+  // evening, laid out by the page's own function and fitted into the box, so the thumbnail is the figure it grows into.
+  // At a stage of 700 by 560 the swarm is as wide for its height as the box (at the phone's stage the safe pile is so
+  // tall that the swarm filled a third of the width). The safe band sits behind the pile in the wash, the axis under it;
+  // the upset band is left out, a bare strip at this size.
+  const pts = pagePoints()
+  const W = 700
+  const H = 560
+  const f = swarmState(pts, W, H).frame
+  const kept: number[] = []
+  for (let i = 0; i < pts.races.n; i++) if (f.a[i]! > 0) kept.push(i)
+  const r0 = f.r[kept[0]!]!
+  const pl = plot(W, H)
+  const x0 = pl.left - r0
+  const x1 = pl.right + r0
+  const y0 = Math.min(...kept.map((i) => f.y[i]!)) - r0
+  const y1 = Math.max(...kept.map((i) => f.y[i]!)) + r0
+  const pad = 30
+  const k = Math.min((TW - 2 * pad) / (x1 - x0), (TH - 2 * pad - 40) / (y1 - y0))
+  const ox = (TW - (x1 - x0) * k) / 2
+  const oy = (TH - 40 - (y1 - y0) * k) / 2
+  const X = (x: number) => ox + (x - x0) * k
+  const Y = (y: number) => oy + (y - y0) * k
+  const sx = scale(pl, 0, 1)
+  const base = Y(y1) + 24
+  const r = Math.max(5, r0 * k)
+  const filled: Record<DotGroup, string> = { safe: '', contested: '', other: '' }
+  const rings: [number, number, DotGroup][] = []
+  for (const i of kept) {
+    const x = Math.round(X(f.x[i]!))
+    const y = Math.round(Y(f.y[i]!))
+    const g: DotGroup = pts.races.group[i] === 0 ? 'safe' : pts.races.group[i] === 1 ? 'contested' : 'other'
+    if (f.fill[i]! > 0) filled[g] += `M${x} ${y}h0`
+    else rings.push([x, y, g])
+  }
+  return {
+    context: [line([[X(pl.left), base], [X(pl.right), base]])],
+    claim: [],
+    quiet: [[X(sx(SAFE)), Y(y0), X(pl.right + r0) - X(sx(SAFE)), base - Y(y0)].map((v) => Math.round(v)) as unknown as readonly [number, number, number, number]],
+    dots: { filled, rings, r: Number(r.toFixed(1)) },
+    hue: 'market',
+  }
+}
 
 const BUILDERS: Record<string, () => Thumb> = {
+  'midterm-markets': midterm,
   'vol-surface': volSurface,
   market,
   'iv-surface': ivSurface,

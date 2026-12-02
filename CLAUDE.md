@@ -15,7 +15,7 @@ Standing rules: never merge, never push to main, `git add <paths>` (never `-a`),
 - **Fixture:** `tests/fixtures/midterm-markets/` (`node scripts/midterm-markets-fixture.mjs`, `--stress` for about 6,000 contracts). It is read only with `MM_FIXTURE=1` outside Vercel. Every other build refuses a synthetic or missing bundle.
 - **Gates:** `tests/midterm-gates.test.ts` (real data, no literal numbers in copy, palette by hue range); `tests/midterm-parity.test.ts` (every drawn count equals the bundle's). `bash scripts/midterm-gate-proof.sh` proves each gate red, then green.
 
-### Measured: /midterm-markets (2026-11-30, research commit 56536ed)
+### Measured: /midterm-markets (2026-11-30, on a pre-publication research commit with the same numbers)
 
 | Number | Budget | Measured | How |
 |---|---|---|---|

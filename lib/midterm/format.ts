@@ -24,6 +24,12 @@ export const FORMATS = {
   usd: (x: number) => `$${Math.round(x).toLocaleString('en-US')}`,
   /** A signed difference in percentage points: −0.21 → "−21 points". */
   dpoints: (x: number) => `${x < 0 ? MINUS : x > 0 ? '+' : ''}${Math.abs(Math.round(x * 100))} points`,
+  /** A share to one decimal, or two where one would round a share under 1 up to "100.0%": 0.99956 → "99.96%". */
+  pct1n: (x: number) => (x < 1 && x >= 0.9995 ? `${(x * 100).toFixed(2)}%` : `${(x * 100).toFixed(1)}%`),
+  /** A test statistic, two decimals, with a true minus: −0.987 → "−0.99". */
+  z: (x: number) => `${x < 0 ? MINUS : ''}${Math.abs(x).toFixed(2)}`,
+  /** A probability as a plain decimal, two places: 0.3237 → "0.32" (a p-value). */
+  dec2: (x: number) => x.toFixed(2),
 } as const
 export type Format = keyof typeof FORMATS
 
@@ -38,6 +44,10 @@ export type NumKey =
   | 'headline.brier_coinflip'
   | `meta.counts.${'races' | 'contracts' | 'excluded'}`
   | 'power.h2_mde'
+  // Post-hoc (not pre-registered; shown only beside its label, and only where the bundle has it).
+  | `post_hoc.h2_per_race.${'n' | 'z' | 'p_value' | 'mde' | 'mean_price' | 'win_rate'}`
+  | `post_hoc.implied_vs_actual.${'contested' | 'between' | 'safe'}.${'n' | 'mean_favorite_price' | 'wins' | 'win_rate'}`
+  | `post_hoc.implied_vs_actual.${'contested' | 'between' | 'safe'}.ci.${0 | 1}`
   | `liquidity.${Terc}.${'n' | 'brier' | 'accuracy'}`
   | `liquidity.${Terc}.vol_range_usd.${0 | 1}`
   // Derived on the page from the bundle (lib/midterm/format.ts, derived()), each checked against the bundle in tests.

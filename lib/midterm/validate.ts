@@ -43,6 +43,17 @@ export function validate(json: unknown): Bundle {
   need(Array.isArray(b.liquidity) && b.liquidity.length === 3, 'liquidity', 'does not have three terciles')
   need(b.verdicts && typeof b.verdicts.h1 === 'string' && typeof b.verdicts.h2 === 'string' && typeof b.verdicts.h3 === 'string', 'verdicts', 'lacks h1..h3')
   need(b.power && isNum(b.power.h2_mde), 'power.h2_mde', 'is not a number')
+  // Optional (SCHEMA.md, 2026-12-01); where it is present, whole, and labelled.
+  if (b.post_hoc != null) {
+    const ph = b.post_hoc
+    need(typeof ph.label === 'string' && /post-hoc/i.test(ph.label), 'post_hoc.label', 'does not say post-hoc')
+    const h = ph.h2_per_race
+    need(h && [h.n, h.z, h.p_value, h.mde, h.mean_price, h.win_rate].every(isNum) && typeof h.verdict_unchanged === 'boolean', 'post_hoc.h2_per_race', 'is incomplete')
+    for (const g of ['contested', 'between', 'safe'] as const) {
+      const x = ph.implied_vs_actual?.[g]
+      need(x && [x.n, x.mean_favorite_price, x.wins, x.win_rate, x.ci?.[0], x.ci?.[1]].every(isNum), `post_hoc.implied_vs_actual.${g}`, 'is incomplete')
+    }
+  }
   need(Array.isArray(b.races) && b.races.length > 0, 'races', 'is empty')
   need(Array.isArray(b.contracts) && b.contracts.length > 0, 'contracts', 'is empty')
   const ids = new Set(b.races.map((r) => r.race_id))

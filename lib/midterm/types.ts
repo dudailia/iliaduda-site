@@ -45,7 +45,7 @@ export interface Race {
   readonly contested_t0: boolean | null
   readonly favorite_won_t0: boolean | null
   readonly gap_t0?: number | null
-  /** The T-0 favourite's last-trade price (research commit 595e656 on); null for a tie. */
+  /** The T-0 favourite's last-trade price (added at the site's request, 2026-11-30); null for a tie. */
   readonly favorite_p_t0?: number | null
   /** The eventual winner's last-trade price at each snapshot; null where it had not traded. */
   readonly winner_p?: Readonly<Partial<Record<Snap, number | null>>>
@@ -101,8 +101,39 @@ export interface Bundle {
   readonly cross_venue?: { readonly n: number; readonly mean_abs_gap_t0: number; readonly max_abs_gap_t0: number } | null
   readonly verdicts: { readonly h1: string; readonly h2: string; readonly h3: string; readonly h4?: string | null }
   readonly power: { readonly h2_mde: number; readonly note: string }
+  /**
+   * Added after the results were published (research repo, 2026-12-01): not part of the pre-registered analysis and
+   * not used for any verdict. Optional: a bundle without it renders nothing post-hoc. Every number from it is shown
+   * beside `label`.
+   */
+  readonly post_hoc?: PostHoc | null
   readonly races: readonly Race[]
   readonly contracts: readonly Contract[]
+}
+
+export interface PostHocBand {
+  readonly n: number
+  readonly mean_favorite_price: number
+  readonly wins: number
+  readonly win_rate: number
+  readonly ci: readonly [number, number]
+}
+export interface PostHoc {
+  readonly label: string
+  readonly note: string
+  /** H2 counted once per contested race (its T-0 favourite), beside the pre-registered per-contract test. */
+  readonly h2_per_race: {
+    readonly n: number
+    readonly z: number
+    readonly p_value: number
+    readonly mde: number
+    readonly mean_price: number
+    readonly win_rate: number
+    readonly unit: string
+    readonly verdict_unchanged: boolean
+  }
+  /** The favourite's average price against how often it won, by group at T-0. Descriptive. */
+  readonly implied_vs_actual: Readonly<Record<'contested' | 'between' | 'safe', PostHocBand>>
 }
 
 export interface Series {

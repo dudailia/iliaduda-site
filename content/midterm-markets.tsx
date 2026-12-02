@@ -37,6 +37,11 @@ function Press() {
   )
 }
 
+/** The research repo's own label for a number outside the pre-registration, set beside every such number. */
+export function PostHocLabel() {
+  return <span className="mm-posthoc">({b().post_hoc?.label})</span>
+}
+
 const monthOf = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** "6 p.m. Eastern on 3 November 2026", from the T-0 snapshot. */
@@ -85,10 +90,16 @@ export function steps(): Step[] {
             Take out every race whose favourite cost <Def v={CONTESTED} f="cents" /> or more. <Num k="headline.accuracy_contested.n" f="int" /> contested races are left, and in
             them the favourite won <Num k="headline.accuracy_contested.value" f="pct1" /> of the time, against <Num k="headline.accuracy_all.value" f="pct1" /> over all races.
           </p>
+          {b().post_hoc ? (
+            <p data-post-hoc="">
+              Their prices implied the favourites would win <Num k="post_hoc.implied_vs_actual.contested.mean_favorite_price" f="pct1" /> of these races, close
+              to the <Num k="post_hoc.implied_vs_actual.contested.win_rate" f="pct1" /> they won. <PostHocLabel />
+            </p>
+          ) : null}
           <p>
             The band under the number is its <Def v={CI_LEVEL} f="pct0" /> interval, <Num k="headline.accuracy_contested.ci.0" f="pct1" /> to{' '}
             <Num k="headline.accuracy_contested.ci.1" f="pct1" />. The faint points, with a favourite between <Def v={CONTESTED} f="cents" /> and{' '}
-            <Def v={SAFE} f="cents" />, belong to neither group, as the pre-registration fixed before any price was analysed.
+            <Def v={SAFE} f="cents" />, belong to neither group, as the pre-registration fixed.
           </p>
         </>
       ),
@@ -271,6 +282,68 @@ export function hypotheses(): Hypothesis[] {
       },
     },
   ]
+}
+
+/** Method: what was added after the results, each number beside the research repo's post-hoc label. */
+export function PostHoc() {
+  const ph = b().post_hoc
+  if (!ph) return null
+  const rows = [
+    ['safe', 'Safe'],
+    ['between', 'Between'],
+    ['contested', 'Contested'],
+  ] as const
+  return (
+    <>
+      <p className="mm-quiet-p" data-post-hoc="" data-quoted="post-hoc">
+        {ph.note}
+      </p>
+      <p data-post-hoc="">
+        Counted once a race, with each contested race&rsquo;s favourite on election evening as its one forecast, H2&rsquo;s test gives z ={' '}
+        <Num k="post_hoc.h2_per_race.z" f="z" /> (p = <Num k="post_hoc.h2_per_race.p_value" f="dec2" />) over <Num k="post_hoc.h2_per_race.n" f="int" /> races. With
+        so few it could detect only prices pulled about <Num k="post_hoc.h2_per_race.mde" f="cents" /> or more toward an even chance
+        {ph.h2_per_race.verdict_unchanged ? ', so H2 stays inconclusive.' : '.'} <PostHocLabel />
+      </p>
+      <table className="mm-ph-table" data-post-hoc="">
+        <caption>
+          What the favourites&rsquo; prices implied, against how often they won, at election evening <PostHocLabel />
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Group</th>
+            <th scope="col" className="mm-num">
+              Races
+            </th>
+            <th scope="col" className="mm-num">
+              Implied
+            </th>
+            <th scope="col" className="mm-num">
+              Won
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([k, name]) => (
+            <tr key={k}>
+              <th scope="row">{name}</th>
+              <td className="mm-num">
+                <Num k={`post_hoc.implied_vs_actual.${k}.n`} f="int" />
+              </td>
+              <td className="mm-num">
+                <Num k={`post_hoc.implied_vs_actual.${k}.mean_favorite_price`} f="pct1" />
+              </td>
+              <td className="mm-num">
+                <Num k={`post_hoc.implied_vs_actual.${k}.win_rate`} f="pct1n" />
+                <span className="mm-ph-ci">
+                  <Num k={`post_hoc.implied_vs_actual.${k}.ci.0`} f="pct1n" /> to <Num k={`post_hoc.implied_vs_actual.${k}.ci.1`} f="pct1n" />
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
 }
 
 export const EXPLORER_TEXT = {
