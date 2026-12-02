@@ -5,6 +5,7 @@
 - **PR:** https://github.com/dudailia/iliaduda-site/pull/17 — "midterm-markets: working paper", into main. **Not merged.**
 - **Preview** (Vercel, SSO-protected):
   - the code at aedddb9 (checked tonight: card, compression): https://iliaduda-site-1dyofzouz-dudailias-projects.vercel.app/midterm-markets
+  - the code at ac75eb3 (D69; checked: both files br with the hour's cache, byte-identical, the fixture route 404): https://iliaduda-site-1cc4q6fit-dudailias-projects.vercel.app/midterm-markets
   - branch alias, always the latest push: https://iliaduda-site-git-midterm-markets-dudailias-projects.vercel.app/midterm-markets
 - **Branch:** `midterm-markets` pushed. aedddb9 is the overnight code and f2dbaaf this report; the 2 Dec commit after them is D69 (below). main is an ancestor, so no rebase is needed.
 - **Status:** the paper is live-ready (`status: 'published'`, no `noindex`, D54), because the research repo is PUBLIC and `prereg-v1` is tagged. Nothing reaches production until you merge.
