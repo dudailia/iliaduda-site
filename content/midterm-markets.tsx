@@ -65,7 +65,7 @@ export function steps(): Step[] {
         <>
           <p>
             Each point in this number is one race: the <Num k="headline.accuracy_all.n" f="int" /> Senate, House and governor races of the
-            2026 midterms that had a single favourite on Polymarket at <T0 />, before the first polls closed. The favourite won{' '}
+            2026 midterms that had a single favourite on Polymarket at <T0 />, when the first polls closed. The favourite won{' '}
             <Num k="headline.accuracy_all.value" f="pct1" /> of them. An open ring is a race the favourite lost.
           </p>
           <p className="mm-quiet-p">It is the figure the press reported:</p>
@@ -357,6 +357,7 @@ export const EXPLORER_TEXT = {
   between: 'neither safe nor contested',
   tie: 'no single favourite',
   hint: 'Every race at its winner’s price on election evening; choose a point to read its race',
+  lost: 'Favourite lost',
 } as const
 
 export const OVERLAY_TEXT = {

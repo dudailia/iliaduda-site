@@ -11,6 +11,7 @@ import { preregText } from '../../content/midterm-markets-prereg'
 
 const bundle = JSON.parse(readFileSync('public/data/midterm-markets.json', 'utf8')) as {
   meta: { counts: { races: number } }
+  races: { label: string; favorite_won_t0: boolean | null; favorite_p_t0: number | null }[]
   headline: { accuracy_all: { n: number }; accuracy_contested: { n: number } }
   calibration: { t0: { all: { n: number }[] } }
   liquidity: { n: number }[]
@@ -159,6 +160,36 @@ export function midtermSuite() {
     await page.keyboard.press('Enter')
     await expect(box).toHaveValue('OH Senate')
     await expect(page.locator('.mm-chart')).toContainText('OH Senate')
+    expect(errors).toEqual([])
+  })
+
+  test('“Favourite lost” lists every upset, the dearest favourite first, and opens on it', async ({ page }) => {
+    const errors = watchConsole(page)
+    const lost = bundle.races.filter((r) => r.favorite_won_t0 === false).sort((a, b) => b.favorite_p_t0! - a.favorite_p_t0!)
+    await page.goto('/midterm-markets')
+    await page.locator('#explorer').scrollIntoViewIfNeeded()
+    const toggle = page.getByRole('button', { name: /Favourite lost/ })
+    await expect(toggle).toBeEnabled()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(toggle).toContainText(String(lost.length))
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.mm-chart')).toContainText(lost[0]!.label)
+    // Only the upsets stay on the map at full strength (the chosen one and the quiet rest of them).
+    await expect(page.locator('.mm-map circle:not(.mm-gone)')).toHaveCount(lost.length)
+    await page.getByRole('combobox').focus()
+    const options = page.getByRole('option')
+    await expect(options).toHaveCount(lost.length)
+    await expect(options.first()).toContainText(lost[0]!.label)
+    await expect(options.first()).toContainText(`${Math.round(lost[0]!.favorite_p_t0! * 100)}¢`)
+    // Typing narrows within the upsets.
+    await page.keyboard.type('NC-06')
+    await expect(options).toHaveCount(1)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.mm-chart')).toContainText('NC-06 House')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('.mm-map .mm-gone')).toHaveCount(0)
     expect(errors).toEqual([])
   })
 

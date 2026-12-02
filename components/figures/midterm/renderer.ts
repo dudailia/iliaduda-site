@@ -21,6 +21,8 @@ import type { Palette, Renderer, StageEnv } from '@/components/stage/useStage'
 const OMEGA = 7.5
 const OMEGA_FADE = 5.2
 const OMEGA_SCRUB = 20
+/** The calibration toggle's re-pack: a control's spring (response about 0.45 s, PLAN §2), not the story's flight. */
+const OMEGA_TOGGLE = 14
 /** The scrub position's own follower: it smooths a wheel's steps; the points then follow it on OMEGA_SCRUB. */
 const OMEGA_U = 18
 /** A fling across several states retargets only once the scroll has rested on one for this long (seconds). */
@@ -165,6 +167,8 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
   let settledState: State | null = null
   let scrubStale = true
   let timeFlight = false
+  /** The current retarget is the reader's toggle, not a change of state: it rides OMEGA_TOGGLE until it lands. */
+  let quick = false
   /** A state asked for while the scroll is still passing through: applied once it has rested there (SETTLE_GO). */
   let pending: { s: State; at: number; toggled: boolean } | null = null
   /** The thin lane settles once a visit, not on every return to Act 5. */
@@ -357,7 +361,9 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     const key = (i: number) => (next.a[i]! === 0 && a[i]! > 0.01 ? -1e6 - Math.abs(next.x[i]! - w / 2) : next.x[i]!)
     const order = Array.from({ length: N }, (_, i) => i).sort((i, j) => key(i) - key(j) || i - j)
     order.forEach((i, rank) => {
-      const still = Math.abs(vx[i]!) + Math.abs(vy[i]!) < 1 && Math.abs(x[i]! - next.x[i]!) + Math.abs(y[i]! - next.y[i]!) > 0.05
+      // Still means every channel at rest: a point still fading or growing keeps going now, never frozen behind a delay.
+      const still =
+        Math.abs(vx[i]!) + Math.abs(vy[i]!) < 1 && Math.abs(va[i]!) < 0.05 && Math.abs(vr[i]!) < 0.05 && Math.abs(x[i]! - next.x[i]!) + Math.abs(y[i]! - next.y[i]!) > 0.05
       launch[i] = stagger && still ? now + (STAGGER * rank) / Math.max(1, N - 1) : now
     })
     wobble.fill(0)
@@ -398,7 +404,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     if (!target) return
     let still = true
     // Into Act 4 the field flies like any other change; once it has landed it follows the scrub on the quick spring.
-    const om = state === 'time' && !timeFlight ? OMEGA_SCRUB : OMEGA
+    const om = state === 'time' && !timeFlight ? OMEGA_SCRUB : quick ? OMEGA_TOGGLE : OMEGA
     for (let i = 0; i < N; i++) {
       if (now < launch[i]!) {
         still = false
@@ -430,7 +436,9 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
         }
       }
       const rt = state === 'numeral' ? T.r[i]! * (1 - loose * 0.386) : T.r[i]!
-      step(r[i]!, vr[i]!, rt, om, dt)
+      // The loosen follows the reader's scroll on the scrub's quick spring once a dot has landed in the numeral.
+      const landed = state === 'numeral' && Math.abs(x[i]! - T.x[i]!) + Math.abs(y[i]! - T.y[i]!) < 0.5
+      step(r[i]!, vr[i]!, rt, landed ? OMEGA_SCRUB : om, dt)
       r[i] = S0
       vr[i] = S1
       step(a[i]!, va[i]!, T.a[i]!, T.a[i]! < a[i]! ? OMEGA_FADE : om, dt)
@@ -457,12 +465,35 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     }
     if (still) {
       moving = false
+      quick = false
       if (state === 'time') timeFlight = false
       if (settledState !== state) {
         settledState = state
         onSettle(state)
+        if (state === 'stacks' || state === 'calibration' || state === 'liquidity') warmTime()
       }
     }
+  }
+
+  /**
+   * Act 4 lays out a swarm at each of its four snapshots (T-0's is Act 1's, already laid out). Done on arrival, the
+   * other three took one long frame there (about 140 ms in WebKit), so once the field rests on a neighbouring step
+   * they are laid out ahead, one a task, while the reader reads; scrubFrame then finds them in the layout's memo.
+   */
+  let warmTimer = 0
+  let warmed = ''
+  function warmTime() {
+    const at = `${w}|${h}`
+    if (warmTimer || warmed === at) return
+    let k = 0
+    const next = () => {
+      warmTimer = 0
+      if (at !== `${w}|${h}`) return
+      timeState(pts, w, h, k++)
+      if (k < 3) warmTimer = window.setTimeout(next, 80) // snapshots 0–2; 3 is T-0, Act 1's
+      else warmed = at
+    }
+    warmTimer = window.setTimeout(next, 120)
   }
   const w0Damped = 15 * Math.sqrt(1 - 0.35 * 0.35)
 
@@ -594,6 +625,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
         const { s, toggled } = pending
         pending = null
         if (s !== state || toggled) {
+          quick = toggled && s === state
           state = s
           scrubStale = true
           if (s === 'time') timeFlight = true
@@ -648,6 +680,7 @@ export function createField(env: StageEnv, pts: Points, apiRef: { current: Field
     },
     dispose() {
       apiRef.current = null
+      window.clearTimeout(warmTimer)
       gl.deleteBuffer(quad)
       gl.deleteBuffer(inst)
       gl.deleteVertexArray(vao)

@@ -59,6 +59,12 @@ export function Story({
   const [state, setState] = useState<State>('numeral')
   const [contestedOnly, setContestedOnly] = useState(false)
   const [settled, setSettled] = useState<State | null>(null)
+  /** Which calibration set (all, contested) the points last landed on: the hit ticks wait for their own set. */
+  const [settledSet, setSettledSet] = useState<boolean | null>(null)
+  const contestedRef = useRef(contestedOnly)
+  useEffect(() => {
+    contestedRef.current = contestedOnly
+  }, [contestedOnly])
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [snap, setSnap] = useState(0)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -177,8 +183,13 @@ export function Story({
     api.current?.go(state, { contestedOnly })
   }, [state, contestedOnly])
 
-  const live = !!pts && !reduced
-  const onSettle = useCallback((s: State) => setSettled(s), [])
+  // Live only where the field can run: without WebGL2 (or with save-data) the still figure stands in, and its overlay
+  // must not wait for a settle that never comes.
+  const live = !!pts && !reduced && canGoLive()
+  const onSettle = useCallback((s: State) => {
+    setSettled(s)
+    setSettledSet(contestedRef.current)
+  }, [])
 
   // The calibration step's control, in its own words' place: always in the page's reading and focus order, beside the
   // sentence that explains it; the stage shows what it does.
@@ -219,6 +230,8 @@ export function Story({
       data-state={state}
       // The overlay's labels and bands arrive once the points have landed (or at once, where there is no flight).
       data-settled={!live || settled === state ? 'true' : 'false'}
+      // The toggle keeps the state: its marks wait for the contracts to re-pack into the chosen set.
+      data-bins={!live || settledSet === contestedOnly ? 'true' : 'false'}
     >
       <span id="field-title" className="sr-only">
         Fig. 1. {numeralLabel}
@@ -241,9 +254,9 @@ export function Story({
               />
             ) : null}
             {pts && (reduced || !canGoLive()) && state !== 'numeral' && size.w > 0 ? (
-              <StillField pts={pts} state={state} w={size.w} h={size.h} contestedOnly={contestedOnly} />
+              <StillField pts={pts} state={state} w={size.w} h={size.h} contestedOnly={contestedOnly} snap={snap} />
             ) : null}
-            {size.w > 0 ? <Overlay data={overlay} state={state} w={size.w} h={size.h} snap={snap} contestedOnly={contestedOnly} pts={pts} /> : null}
+            {size.w > 0 ? <Overlay data={overlay} state={state} held={live ? settled : null} w={size.w} h={size.h} snap={snap} contestedOnly={contestedOnly} pts={pts} /> : null}
             <Readout data={overlay} state={state} contestedOnly={contestedOnly} snap={snap} reduced={reduced} />
           </div>
         </div>

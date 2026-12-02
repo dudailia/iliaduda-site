@@ -40,6 +40,8 @@ export interface Points {
     readonly group: readonly number[]
     /** Whether the favourite won at T-0: 1, 0, or -1 for the tie. */
     readonly favWon: readonly number[]
+    /** The favourite's price at T-0, ×Q (-1 for the tie): the explorer sorts the upsets by it. */
+    readonly favP: readonly number[]
   }
   readonly contracts: {
     readonly n: number
@@ -88,6 +90,7 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
   const rp = SNAPS.map(() => [] as number[])
   const group: number[] = []
   const favWon: number[] = []
+  const favP: number[] = []
   b.races.forEach((r) => {
     const x = r as typeof r & RaceExtras
     const cs = byRace.get(r.race_id) ?? []
@@ -100,13 +103,10 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
     if (r.favorite_won_t0 == null || r.contested_t0 == null) {
       group.push(-1)
       favWon.push(-1)
+      favP.push(-1)
       return
     }
     favWon.push(r.favorite_won_t0 ? 1 : 0)
-    if (r.contested_t0) {
-      group.push(1)
-      return
-    }
     const wp = rp[3]![rp[3]!.length - 1]! / Q
     let fav = x.favorite_p_t0 ?? null
     if (fav == null) {
@@ -115,6 +115,11 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
         const others = cs.filter((i) => !b.contracts[i]!.won).map((i) => b.contracts[i]!.p.t0 ?? 0)
         fav = others.length ? Math.max(...others) : 1 - wp
       }
+    }
+    favP.push(q(fav))
+    if (r.contested_t0) {
+      group.push(1)
+      return
     }
     group.push(fav >= SAFE ? 0 : 2)
   })
@@ -141,6 +146,7 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
       p: rp,
       group,
       favWon,
+      favP,
     },
     contracts: {
       n: b.contracts.length,
@@ -152,6 +158,13 @@ export function points(b: Bundle, series: Readonly<Record<string, RaceSeries>>):
       bin: b.contracts.map((c) => (c.p.t0 == null ? -1 : binOf(c.p.t0))),
     },
   }
+}
+
+/** Races whose favourite lost at T-0, the biggest upset (the dearest favourite) first; ties keep the bundle's order. */
+export function upsets(pts: Points): number[] {
+  const out: number[] = []
+  for (let i = 0; i < pts.races.n; i++) if (pts.races.favWon[i] === 0) out.push(i)
+  return out.sort((i, j) => pts.races.favP[j]! - pts.races.favP[i]! || i - j)
 }
 
 /** Counts the page checks against the bundle (tests/midterm-parity.test.ts). */

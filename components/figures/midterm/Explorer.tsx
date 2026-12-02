@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import type { Points } from '@/lib/midterm/derive'
+import { Q, upsets, type Points } from '@/lib/midterm/derive'
 import { FORMATS } from '@/lib/midterm/format'
 import { plot, scale, swarmState } from '@/lib/midterm/layout'
 
@@ -10,7 +10,8 @@ import { plot, scale, swarmState } from '@/lib/midterm/layout'
  * chosen one full and the rest quiet; the chart is the eventual winner's price on Polymarket from a month out to
  * election evening, the snapshot marked, and the outcome under it. Keyboard first: a combobox (ARIA 1.2) with arrow
  * keys, Enter and Escape, and the map's points as a second way in for a pointer. On a phone it sits in the page
- * (no sheet).
+ * (no sheet). A toggle keeps only the races the favourite lost: the list then holds every one of them, the dearest
+ * favourite first, each with its price; on the map they stay and the rest go faint.
  */
 
 interface Detail {
@@ -45,7 +46,7 @@ export function Explorer({
   /** With `{id}` for the race. */
   raceUrl: string
   snapshots: readonly { readonly label: string; readonly t: number }[]
-  text: { find: string; placeholder: string; none: string; won: string; favourite: string; safe: string; contested: string; between: string; tie: string; hint: string }
+  text: { find: string; placeholder: string; none: string; won: string; favourite: string; safe: string; contested: string; between: string; tie: string; hint: string; lost: string }
 }) {
   const [pts, setPts] = useState<Points | null>(null)
   const [query, setQuery] = useState('')
@@ -56,6 +57,8 @@ export function Explorer({
   const [width, setWidth] = useState(0)
   /** The chart speaks (aria-live) only once the reader has chosen a race: the one it opens on is not announced. */
   const [asked, setAsked] = useState(false)
+  /** Only the races whose favourite lost. */
+  const [onlyLost, setOnlyLost] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const listId = useId()
 
@@ -101,16 +104,19 @@ export function Explorer({
     }
   }, [pts, race, raceUrl])
 
+  const lost = useMemo(() => (pts ? upsets(pts) : []), [pts])
+  const lostSet = useMemo(() => new Set(lost), [lost])
+
   const matches = useMemo(() => {
     if (!pts) return []
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const hit = (i: number) => words.every((w) => searchable(pts.races.label[i]!).includes(w))
+    // Filtered, every upset that matches, biggest first (a few dozen at most); otherwise the first eight by name.
+    if (onlyLost) return lost.filter(hit)
     const out: number[] = []
-    for (let i = 0; i < pts.races.n && out.length < 8; i++) {
-      const hay = searchable(pts.races.label[i]!)
-      if (words.every((w) => hay.includes(w))) out.push(i)
-    }
+    for (let i = 0; i < pts.races.n && out.length < 8; i++) if (hit(i)) out.push(i)
     return out
-  }, [pts, query])
+  }, [pts, query, onlyLost, lost])
 
   // Fig. 1's swarm at this width, its plot exactly MAP_H tall less a margin: the stage's own top and bottom room is
   // cut away by the viewBox.
@@ -134,12 +140,24 @@ export function Explorer({
           cx={map.frame.x[i]}
           cy={map.frame.y[i]}
           r={i === race ? map.radius + 1.5 : map.radius}
-          className={`${map.frame.fill[i] ? 'mm-dot' : 'mm-ring'} ${race == null || i === race ? '' : 'mm-quiet'}`}
+          className={`${map.frame.fill[i] ? 'mm-dot' : 'mm-ring'} ${race == null || i === race ? '' : onlyLost ? (lostSet.has(i) ? 'mm-kept' : 'mm-gone') : 'mm-quiet'}`}
         />,
       )
     }
     return out
-  }, [map, pts, race])
+  }, [map, pts, race, onlyLost, lostSet])
+
+  const toggleLost = () => {
+    const on = !onlyLost
+    setOnlyLost(on)
+    setActive(0)
+    // On, it opens on the biggest upset and clears the search, so the list holds them all.
+    if (on && lost.length > 0) {
+      setAsked(true)
+      setQuery('')
+      setRace(lost[0]!)
+    }
+  }
 
   const choose = (i: number) => {
     setAsked(true)
@@ -179,7 +197,7 @@ export function Explorer({
     let best = -1
     let bd = 14 * 14
     for (let i = 0; i < pts.races.n; i++) {
-      if (map.frame.a[i]! <= 0) continue
+      if (map.frame.a[i]! <= 0 || (onlyLost && !lostSet.has(i))) continue
       const d = (map.frame.x[i]! - px) ** 2 + (map.frame.y[i]! - py) ** 2
       if (d < bd) {
         bd = d
@@ -191,9 +209,20 @@ export function Explorer({
 
   return (
     <div ref={box} className="mm-explorer">
-      <label className="text-meta font-mono text-graphite" htmlFor={`${listId}-input`}>
-        {text.find}
-      </label>
+      <div className="mm-explorer-head">
+        <label className="text-meta font-mono text-graphite" htmlFor={`${listId}-input`}>
+          {text.find}
+        </label>
+        <button type="button" className="mm-option" aria-pressed={onlyLost} disabled={!pts} onClick={toggleLost}>
+          {text.lost}
+          {pts ? ' ' : null}
+          {pts ? (
+            <span className="mm-option-n" data-num="count">
+              {FORMATS.int(lost.length)}
+            </span>
+          ) : null}
+        </button>
+      </div>
       <div className="relative mt-2">
         <input
           id={`${listId}-input`}
@@ -231,6 +260,11 @@ export function Explorer({
                 }}
               >
                 {pts!.races.label[i]}
+                {onlyLost ? (
+                  <span className="mm-list-note">
+                    {text.favourite} <span data-num="price">{FORMATS.cents(pts!.races.favP[i]! / Q)}</span>
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

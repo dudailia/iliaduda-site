@@ -124,7 +124,7 @@ export default function MidtermMarkets() {
         <Section heading="Find a race" id="explorer">
           <p>
             Any race, by name: the eventual winner&rsquo;s price on Polymarket from a month out to election evening, and the outcome. It opens on the safe race
-            whose favourite lost with the least warning.
+            whose favourite lost with the least warning. <em>Favourite lost</em> keeps only the upsets, the dearest favourite first.
           </p>
           <div className="mt-6">
             <Explorer
@@ -134,7 +134,7 @@ export default function MidtermMarkets() {
               text={EXPLORER_TEXT}
             />
           </div>
-          <p className="text-meta mt-3 font-mono text-graphite">Fig. 2 · type a state or an office · arrow keys and Enter · or choose a point on the map</p>
+          <p className="text-meta mt-3 font-mono text-graphite">Fig. 2 · type a state or an office · arrow keys and Enter · or choose a point on the map · or keep only the upsets</p>
         </Section>
 
         <Section heading="What was tested" id="hypotheses">

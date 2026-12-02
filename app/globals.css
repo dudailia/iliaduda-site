@@ -1242,11 +1242,12 @@
   .mm-quiet-p {
     color: var(--color-graphite);
   }
-  /* The README's pre-registration statement, quoted: set off by the register's 2px rule, in the body's size and ink. */
+  /* The README's pre-registration statement, quoted: set off by the register's hairline (as an outcome not reached;
+     the 2px ink rule is the reached outcome's alone), in the body's size and ink. */
   .mm-prereg {
     margin-block: 1rem;
-    padding-left: 1rem;
-    border-left: 2px solid var(--color-rule);
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--color-rule);
   }
   /* The research repo's post-hoc label, beside each number outside the pre-registration: quieter than the sentence. */
   .mm-posthoc {
@@ -1402,11 +1403,13 @@
   .mm-quiet {
     opacity: 0.22;
   }
+  /* The figure kit's small label size (components/figureKit.ts SMALL), as every other figure's ticks. */
   .mm-overlay text {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     fill: var(--color-graphite);
   }
+  /* The share axis hangs in the plot's 30px margin on a phone: "100%" fits it only at 10px. */
   .mm-overlay .mm-ytick {
     font-size: 10px;
   }
@@ -1449,7 +1452,11 @@
     opacity: 0;
     transition: opacity 240ms var(--ease-out);
   }
-  [data-settled='true'] .mm-on .mm-bin {
+  [data-settled='true'][data-bins='true'] .mm-on .mm-bin {
+    opacity: 1;
+  }
+  /* A part on in both the state the points left and the one they fly to (Act 3a's axis into 3b) stays where it is. */
+  .mm-part.mm-held {
     opacity: 1;
   }
   .mm-interval {
@@ -1497,14 +1504,16 @@
     top: 0;
     bottom: 0;
     background: var(--color-market);
-    opacity: 0.45;
-    animation: mm-band 240ms var(--ease-out) 900ms both;
+    /* The interval arrives with the rest of the apparatus, once the contested races have landed. */
+    opacity: 0;
+    transform: scaleX(0.96);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-out);
   }
-  @keyframes mm-band {
-    from {
-      opacity: 0;
-      transform: scaleX(0.96);
-    }
+  [data-settled='true'] .mm-meter-band {
+    opacity: 0.45;
+    transform: none;
   }
   .mm-meter-tick {
     position: absolute;
@@ -1553,10 +1562,19 @@
     font-size: var(--text-meta);
     touch-action: manipulation;
     user-select: none;
-    /* A radio group changes its fill, never scales (DESIGN.md, Buttons). */
-    transition: border-color 150ms var(--ease-out);
+    /* A radio group changes its fill, never scales (DESIGN.md, Buttons): over 150ms on a click, as the house option
+       does (components/stage/controls.ts), and at once for a keyboard step. */
+    transition:
+      border-color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
   }
-  .mm-option[aria-checked='true'] {
+  .mm-option:focus-visible,
+  .mm-toggle:has(:focus-visible) .mm-option {
+    transition: none;
+  }
+  .mm-option[aria-checked='true'],
+  .mm-option[aria-pressed='true'] {
     background: var(--color-ink);
     color: var(--color-paper);
     border-color: var(--color-ink);
@@ -1595,20 +1613,67 @@
     font-size: var(--text-note);
     cursor: default;
   }
+  /* A fine pointer sees what a click would choose: the option under it, and a pointer over the map's points. */
+  @media (hover: hover) and (pointer: fine) {
+    .mm-list li:hover {
+      background: var(--color-indigo-wash);
+    }
+    .mm-map {
+      cursor: pointer;
+    }
+  }
+  .mm-explorer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .mm-option:disabled {
+    opacity: 0.5;
+  }
+  .mm-option-n {
+    margin-left: 0.3em;
+    color: var(--color-graphite);
+  }
+  .mm-option[aria-pressed='true'] .mm-option-n {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .mm-list .mm-list-note {
+    float: right;
+    margin-left: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-graphite);
+  }
+  /* Favourite lost: the upsets stay between the chosen race (full) and the rest (a trace), so the filter's subject
+     reads on the map. */
+  .mm-map .mm-kept {
+    opacity: 0.5;
+  }
+  .mm-map .mm-gone {
+    opacity: 0.07;
+  }
   .mm-list .mm-list-on {
     background: var(--color-indigo-wash);
   }
   .mm-map circle {
     transition: opacity 200ms var(--ease-out), r 150ms var(--ease-out);
   }
-  .mm-chart-in svg {
-    animation: mm-fade 240ms var(--ease-out);
+  /* A new race swaps in through the house's 120 ms, 3px blur at full opacity: its words and its plot together, never
+     dipping to bare paper. */
+  .mm-chart-in svg,
+  .mm-chart-in > p {
+    animation: mm-blur-in 120ms var(--ease-out);
   }
   .mm-snap {
     transition: fill 150ms var(--ease-out);
   }
+  /* The frame before, kept under the new one while it fades in: already on screen, so it never fades itself. */
   .mm-still-under {
     z-index: 0;
+    animation: none;
   }
   .mm-swap {
     animation: mm-blur-in 120ms var(--ease-out);
@@ -1632,7 +1697,7 @@
   .mm-chart text,
   .mm-map text {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     fill: var(--color-graphite);
   }
   .mm-hyp {
@@ -1667,13 +1732,8 @@
       transition-delay: 0ms !important;
     }
     .mm-swap,
-    .mm-chart-in svg {
-      animation: none;
-    }
-    .mm-part.mm-on {
-      transition: opacity 240ms var(--ease-out);
-    }
-    .mm-meter-band {
+    .mm-chart-in svg,
+    .mm-chart-in > p {
       animation: none;
     }
   }
