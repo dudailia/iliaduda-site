@@ -1,8 +1,8 @@
 {
  "meta": {
   "synthetic": false,
-  "generated_at": "2026-12-01T04:17:49.209979Z",
-  "research_commit": "56536ed9f0e65c8ef8be9c702fc5312333659ea9",
+  "generated_at": "2026-12-02T03:22:09.325528Z",
+  "research_commit": "6c77556cba217ab3b93ef48c1ae9172dbb47362a",
   "prereg_tag": "prereg-v1",
   "data_pulled_at": "2026-12-01T03:24:04.335117+00:00",
   "snapshots": {
@@ -27,20 +27,20 @@
   },
   "press_context": [
    {
-    "claim_paraphrase": "Polymarket said that the outcomes it priced as most likely on election eve were right in 419 of the 426 midterm markets settled by then, or 98.4%, with 78 markets still open.",
-    "source_name": "TokenPost, reporting a Polymarket statement",
+    "claim_paraphrase": "Polymarket claimed that the outcomes it priced as most likely on election eve were right in 419 of the 426 midterm markets settled by then, or 98.4%, with 78 markets still open.",
+    "source_name": "TokenPost, reporting Polymarket's own claim",
     "url": "https://www.tokenpost.com/news/investing/49706",
     "date": "2026-11-05"
    },
    {
-    "claim_paraphrase": "A summary of CoinDesk's State of Crypto review says market favorites on Polymarket and Kalshi won about 98% of settled races, citing Kalshi's tally of 479 wins in 487 races, and that Iowa's Senate race was the clearest miss.",
+    "claim_paraphrase": "Crypto Briefing, summarizing CoinDesk's State of Crypto review, says market favorites on Polymarket and Kalshi won about 98% of settled races, citing Kalshi's tally of 479 wins in 487 races, and that Iowa's Senate race was the clearest miss.",
     "source_name": "Crypto Briefing, summarizing CoinDesk",
     "url": "https://cryptobriefing.com/prediction-markets-polls-2026-midterms-accuracy/",
     "date": "2026-11-16"
    },
    {
-    "claim_paraphrase": "Kalshi's research team reports that, for races called by the morning after the election, the candidate favored on Kalshi won 98.2% of races at poll close, up from 93.8% three months out, and that its Brier score fell from 0.040 to 0.016.",
-    "source_name": "Kalshi Research (working paper, Kagan and Baiocchi)",
+    "claim_paraphrase": "Kalshi Research reports that, for races called by the morning after the election, the candidate favored on Kalshi won 98.2% of races at poll close, up from 93.8% three months out, and that its Brier score fell from 0.040 to 0.016.",
+    "source_name": "Kalshi Research, \"Kalshi and the 2026 Midterms: Calibration and Accuracy\", November 2026",
     "url": "https://kalshi.com/research/publications/midterms-calibration-and-accuracy",
     "date": "2026-11"
    }
