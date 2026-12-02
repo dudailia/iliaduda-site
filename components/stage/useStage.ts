@@ -115,7 +115,14 @@ export interface Stage {
 
 export function useStage(
   create: Create,
-  opts: { threshold?: number; maxQ?: Partial<Record<Tier, number>>; hold?: () => boolean } = {},
+  opts: {
+    threshold?: number
+    maxQ?: Partial<Record<Tier, number>>
+    hold?: () => boolean
+    /** Multisampling; on by default. A stage of circles that smooth their own edges (/midterm-markets) turns it off:
+     *  4x MSAA on a full-screen canvas at three device pixels costs about 95 MB. */
+    antialias?: boolean
+  } = {},
 ): Stage {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -132,6 +139,7 @@ export function useStage(
     createRef.current = create
   })
   const threshold = opts.threshold ?? 0.2
+  const antialias = opts.antialias ?? true
   // A figure may let a tier go higher than the kit's default: the home figure lets a phone have its full effects.
   const tierMax = useRef(opts.maxQ)
   // A figure may hold the quality from climbing while its signature plays, so its effects never change mid-moment; a step down
@@ -281,7 +289,7 @@ export function useStage(
     const start = () => {
       if (started || disposed) return
       started = true
-      gl = cv.getContext('webgl2', { antialias: true, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' })
+      gl = cv.getContext('webgl2', { antialias, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' })
       if (!gl) {
         setEligible(false)
         return
@@ -439,7 +447,7 @@ export function useStage(
         lose.loseContext()
       }
     }
-  }, [reduced, threshold])
+  }, [reduced, threshold, antialias])
 
   // Theme changes reach a running renderer without a restart.
   useEffect(() => {

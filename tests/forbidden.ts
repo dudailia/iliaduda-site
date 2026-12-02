@@ -79,3 +79,20 @@ export function allowPhone(text: string, where: string): string {
   const here = (ALLOWED_PHONE.routes as readonly string[]).includes(where) || (ALLOWED_PHONE.files as readonly string[]).includes(where)
   return here ? ALLOWED_PHONE.forms.reduce((t, f) => t.split(f).join(''), text) : text
 }
+
+/**
+ * /midterm-markets is a pre-registered study (its research repository tags the frozen protocol, prereg-v1, before any
+ * price was analysed; the pre-registration discloses the blind cache made just before it). The retraction above is
+ * cricstate's, so the page may name its own pre-registration, in its own files and on its own route only; anywhere
+ * else the ban still fails it.
+ */
+export const ALLOWED_PREREG = {
+  routes: ['/midterm-markets'],
+  files: ['app/(paper)/midterm-markets/', 'components/figures/midterm/', 'content/midterm-markets.tsx', 'content/midterm-markets-prereg.ts', 'lib/midterm/'],
+} as const
+
+/** The text a ban is checked against: on this paper's own route or files, its pre-registration words taken out. */
+export function allowPrereg(text: string, where: string): string {
+  const here = (ALLOWED_PREREG.routes as readonly string[]).includes(where) || ALLOWED_PREREG.files.some((f) => where.startsWith(f))
+  return here ? text.replace(/pre-?registered|pre-?registration/gi, '') : text
+}

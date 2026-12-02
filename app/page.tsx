@@ -1,6 +1,7 @@
 import { Contents, ExperienceBrief, OtherWork } from '@/components/Contents'
 import { Shell } from '@/components/Layout'
 import { Masthead } from '@/components/Masthead'
+import { PersonLd } from '@/components/PersonLd'
 import { FuturesFigure } from '@/components/figures/Futures'
 import { pageMeta } from '@/lib/meta'
 import { DESCRIPTION } from '@/lib/site'
@@ -23,6 +24,7 @@ export default function Home() {
         <ExperienceBrief />
         <OtherWork />
       </Shell>
+      <PersonLd />
     </main>
   )
 }

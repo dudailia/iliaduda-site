@@ -1137,3 +1137,615 @@
     }
   }
 }
+
+/* ---------------------------------------------------------------------------
+   /midterm-markets (docs/midterm-markets/PLAN.md §1). Page-scoped: one data
+   hue, teal, and no blue or purple anywhere on the page, so the site's indigo
+   becomes ink here and its wash a warm grey (selection, a figure's chosen row).
+   Held by tests/midterm-palette.test.ts and tests/contrast.test.ts.
+   --------------------------------------------------------------------------- */
+
+:root:has([data-paper='midterm-markets']) {
+  --color-market: #008573;
+  --color-indigo: #16181c;
+  --color-indigo-wash: #ebe8e1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:has([data-paper='midterm-markets']) {
+    --color-market: #2aa896;
+    --color-indigo: #e9e6df;
+    --color-indigo-wash: #26282c;
+  }
+}
+@media print {
+  :root:has([data-paper='midterm-markets']) {
+    --color-market: #008573;
+    --color-indigo: #16181c;
+    --color-indigo-wash: #ebe8e1;
+  }
+}
+
+/* The paper's Contents thumbnail on home, in its own teal (the house indigo is blue; D41): the claim tokens only,
+   on the thumbnail alone. */
+[data-thumb-hue='market'] {
+  --color-indigo: #008573;
+  --color-indigo-wash: #ebe8e1;
+}
+@media (prefers-color-scheme: dark) {
+  [data-thumb-hue='market'] {
+    --color-indigo: #2aa896;
+    --color-indigo-wash: #26282c;
+  }
+}
+
+@layer components {
+  .mm-title {
+    text-wrap: balance;
+  }
+  .mm-story {
+    margin-top: 1.25rem;
+  }
+  /* A phone: the stage sticks at the top, full bleed, at 4:5 (the video's frame); the narration flows under it. */
+  .mm-stage-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: -1.5rem;
+    background: var(--color-paper);
+  }
+  @media (min-width: 40rem) {
+    .mm-stage-wrap {
+      margin-inline: -2rem;
+    }
+  }
+  .mm-stage {
+    position: relative;
+    width: 100%;
+    height: min(125vw, 64svh);
+    overflow: hidden;
+    background: var(--color-paper);
+    border-bottom: 1px solid var(--color-rule);
+    contain: layout paint;
+  }
+  .mm-step {
+    min-height: 82svh;
+    padding-top: 1.5rem;
+  }
+  .mm-step:first-child {
+    min-height: 70svh;
+    padding-top: 1.25rem;
+  }
+  .mm-step:last-child {
+    min-height: 60svh;
+  }
+  .mm-step-tall {
+    min-height: 240svh;
+  }
+  /* Through the long scrub its words stay in view, just under the stage. */
+  .mm-step-tall .mm-step-body {
+    position: sticky;
+    top: calc(min(125vw, 64svh) + 1rem);
+  }
+  @media (min-width: 64rem) {
+    .mm-step-tall .mm-step-body {
+      top: 30svh;
+    }
+  }
+
+  .mm-step-body {
+    max-width: var(--measure);
+  }
+  .mm-step-body > p + p,
+  .mm-step-body > p + ul {
+    margin-top: 0.9em;
+  }
+  .mm-quiet-p {
+    color: var(--color-graphite);
+  }
+  /* The README's pre-registration statement, quoted: set off by the register's hairline (as an outcome not reached;
+     the 2px ink rule is the reached outcome's alone), in the body's size and ink. */
+  .mm-prereg {
+    margin-block: 1rem;
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--color-rule);
+  }
+  /* The research repo's post-hoc label, beside each number outside the pre-registration: quieter than the sentence. */
+  .mm-posthoc {
+    color: var(--color-graphite);
+    font-size: var(--text-note);
+  }
+  /* Method's one visible table: hairline rows, figures right-aligned in tabular lining numerals; at 375px its four
+     columns fit, the interval wrapping under its rate. */
+  .mm-ph-table {
+    width: 100%;
+    margin-block: 1rem;
+    border-collapse: collapse;
+    font-size: var(--text-note);
+    line-height: var(--text-note--line-height);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .mm-ph-table caption {
+    caption-side: top;
+    text-align: left;
+    padding-bottom: 0.5rem;
+  }
+  .mm-ph-table th,
+  .mm-ph-table td {
+    padding: 0.4rem 0.75rem 0.4rem 0;
+    border-top: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  .mm-ph-table thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-graphite);
+  }
+  .mm-ph-table .mm-num {
+    text-align: right;
+  }
+  .mm-ph-table tr > :last-child {
+    padding-right: 0;
+  }
+  .mm-ph-ci {
+    display: block;
+    white-space: nowrap;
+    color: var(--color-graphite);
+    font-size: var(--text-meta);
+  }
+  .mm-code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .mm-press {
+    margin-top: 0.5rem;
+    display: grid;
+    gap: 0.6rem;
+    font-size: var(--text-note);
+    line-height: var(--text-note--line-height);
+    color: var(--color-graphite);
+  }
+  /* A laptop: the narration in a widened rail, the stage sticky beside it, centred in the screen. */
+  @media (min-width: 64rem) {
+    .mm-grid {
+      display: grid;
+      grid-template-columns: 19rem minmax(0, 1fr);
+      grid-template-areas: 'steps stage';
+      column-gap: var(--gutter);
+    }
+    .mm-stage-wrap {
+      grid-area: stage;
+      align-self: start;
+      top: max(1rem, calc((100svh - min(68svh, 40rem)) / 2));
+      margin-inline: 0;
+    }
+    .mm-stage {
+      height: min(68svh, 40rem);
+      border: 1px solid var(--color-rule);
+    }
+    /* The title starts where the stage does, so the first screen has one left edge. */
+    .mm-head {
+      margin-left: calc(19rem + var(--gutter) - var(--rail) - var(--gutter));
+    }
+    .mm-steps {
+      grid-area: steps;
+    }
+    .mm-step,
+    .mm-step:first-child {
+      min-height: 88svh;
+      padding-top: 30svh;
+    }
+    .mm-step:first-child {
+      padding-top: 18svh;
+    }
+    .mm-step-tall {
+      min-height: 260svh;
+    }
+    .mm-step-body {
+      font-size: var(--text-small);
+      line-height: 1.6;
+    }
+  }
+  .mm-numeral {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    white-space: nowrap;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: min(44vw, 13rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--color-market);
+    transition: opacity 180ms var(--ease-out);
+  }
+  @media (min-width: 64rem) {
+    .mm-numeral {
+      font-size: min(16vw, 15rem);
+    }
+  }
+  .mm-canvas-box,
+  .mm-overlay,
+  .mm-still {
+    position: absolute;
+    inset: 0;
+  }
+  .mm-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .mm-overlay {
+    z-index: 2;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .mm-still {
+    animation: mm-fade 240ms var(--ease-out);
+  }
+  @keyframes mm-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .mm-dot {
+    fill: var(--color-market);
+  }
+  .mm-ring {
+    fill: none;
+    stroke: var(--color-market);
+    stroke-width: 1.15;
+  }
+  .mm-quiet {
+    opacity: 0.22;
+  }
+  /* The figure kit's small label size (components/figureKit.ts SMALL), as every other figure's ticks. */
+  .mm-overlay text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    fill: var(--color-graphite);
+  }
+  /* The share axis hangs in the plot's 30px margin on a phone: "100%" fits it only at 10px. */
+  .mm-overlay .mm-ytick {
+    font-size: 10px;
+  }
+  .mm-overlay .mm-label,
+  .mm-overlay .mm-snap-on {
+    fill: var(--color-ink);
+  }
+  /* A state's labels and bands leave at once (150 ms) and arrive once its points have landed (the figure's
+     data-settled, set by the field when every point is at rest), over the house's 240 ms. The scrub never waits. */
+  .mm-part {
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+  }
+  [data-settled='true'] .mm-part.mm-on,
+  .mm-stage[data-state='time'] .mm-part.mm-on {
+    opacity: 1;
+    transition: opacity 240ms var(--ease-out);
+  }
+  .mm-band {
+    fill: var(--color-ink);
+    opacity: 0.045;
+  }
+  .mm-rule {
+    stroke: var(--color-rule);
+    stroke-width: 1;
+  }
+  .mm-diagonal {
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0.55;
+    transition: stroke-dashoffset 150ms var(--ease-out);
+  }
+  [data-settled='true'] .mm-diagonal.mm-drawn {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 600ms var(--ease-in-out);
+  }
+  .mm-bin {
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out);
+  }
+  [data-settled='true'][data-bins='true'] .mm-on .mm-bin {
+    opacity: 1;
+  }
+  /* A part on in both the state the points left and the one they fly to (Act 3a's axis into 3b) stays where it is. */
+  .mm-part.mm-held {
+    opacity: 1;
+  }
+  .mm-interval {
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    opacity: 0.4;
+  }
+  .mm-hit {
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+  .mm-readout {
+    position: absolute;
+    left: 20px;
+    right: 64px;
+    top: 14px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .mm-readout-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-graphite);
+  }
+  .mm-readout-value {
+    margin-top: 2px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--color-ink);
+  }
+  .mm-meter {
+    position: relative;
+    width: 9rem;
+    height: 4px;
+    margin-top: 8px;
+    background: var(--color-rule);
+  }
+  .mm-meter-band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--color-market);
+    /* The interval arrives with the rest of the apparatus, once the contested races have landed. */
+    opacity: 0;
+    transform: scaleX(0.96);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 240ms var(--ease-out);
+  }
+  [data-settled='true'] .mm-meter-band {
+    opacity: 0.45;
+    transform: none;
+  }
+  .mm-meter-tick {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 10px;
+    margin-left: -1px;
+    background: var(--color-ink);
+  }
+  .mm-fig {
+    position: absolute;
+    right: 20px;
+    top: 14px;
+    z-index: 3;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-graphite);
+  }
+  @media (min-width: 64rem) {
+    .mm-readout {
+      left: 32px;
+      top: 20px;
+    }
+    .mm-readout-value {
+      font-size: 2.5rem;
+    }
+    .mm-fig {
+      right: 32px;
+      top: 20px;
+    }
+  }
+  .mm-toggle {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mm-option {
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-graphite);
+    border-radius: 4px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    touch-action: manipulation;
+    user-select: none;
+    /* A radio group changes its fill, never scales (DESIGN.md, Buttons): over 150ms on a click, as the house option
+       does (components/stage/controls.ts), and at once for a keyboard step. */
+    transition:
+      border-color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
+  }
+  .mm-option:focus-visible,
+  .mm-toggle:has(:focus-visible) .mm-option {
+    transition: none;
+  }
+  .mm-option[aria-checked='true'],
+  .mm-option[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    border-color: var(--color-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mm-option:hover {
+      border-color: var(--color-ink);
+    }
+  }
+  .mm-search {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-graphite);
+    border-radius: 4px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 16px;
+  }
+  .mm-list {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    max-height: 18rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--color-rule);
+    background: var(--color-paper);
+  }
+  .mm-list li {
+    padding: 9px 12px;
+    font-size: var(--text-note);
+    cursor: default;
+  }
+  /* A fine pointer sees what a click would choose: the option under it, and a pointer over the map's points. */
+  @media (hover: hover) and (pointer: fine) {
+    .mm-list li:hover {
+      background: var(--color-indigo-wash);
+    }
+    .mm-map {
+      cursor: pointer;
+    }
+  }
+  .mm-explorer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .mm-option:disabled {
+    opacity: 0.5;
+  }
+  .mm-option-n {
+    margin-left: 0.3em;
+    color: var(--color-graphite);
+  }
+  .mm-option[aria-pressed='true'] .mm-option-n {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .mm-list .mm-list-note {
+    float: right;
+    margin-left: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-graphite);
+  }
+  /* Favourite lost: the upsets stay between the chosen race (full) and the rest (a trace), so the filter's subject
+     reads on the map. */
+  .mm-map .mm-kept {
+    opacity: 0.5;
+  }
+  .mm-map .mm-gone {
+    opacity: 0.07;
+  }
+  .mm-list .mm-list-on {
+    background: var(--color-indigo-wash);
+  }
+  .mm-map circle {
+    transition: opacity 200ms var(--ease-out), r 150ms var(--ease-out);
+  }
+  /* A new race swaps in through the house's 120 ms, 3px blur at full opacity: its words and its plot together, never
+     dipping to bare paper. */
+  .mm-chart-in svg,
+  .mm-chart-in > p {
+    animation: mm-blur-in 120ms var(--ease-out);
+  }
+  .mm-snap {
+    transition: fill 150ms var(--ease-out);
+  }
+  /* The frame before, kept under the new one while it fades in: already on screen, so it never fades itself. */
+  .mm-still-under {
+    z-index: 0;
+    animation: none;
+  }
+  .mm-swap {
+    animation: mm-blur-in 120ms var(--ease-out);
+  }
+  @keyframes mm-blur-in {
+    from {
+      filter: blur(3px);
+    }
+  }
+  .mm-map {
+    display: block;
+    margin-top: 14px;
+    touch-action: manipulation;
+  }
+  .mm-path {
+    fill: none;
+    stroke: var(--color-market);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+  .mm-chart text,
+  .mm-map text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    fill: var(--color-graphite);
+  }
+  .mm-hyp {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .mm-hyp > p {
+    margin-top: 0.4rem;
+  }
+  .mm-outcomes {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .mm-outcome {
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--color-rule);
+    color: var(--color-graphite);
+  }
+  .mm-outcome-on {
+    padding-left: 0.875rem;
+    border-left: 2px solid var(--color-ink);
+    color: var(--color-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mm-diagonal {
+      stroke-dasharray: none;
+      transition: none;
+    }
+    .mm-bin {
+      transition-delay: 0ms !important;
+    }
+    .mm-swap,
+    .mm-chart-in svg,
+    .mm-chart-in > p {
+      animation: none;
+    }
+  }
+  @media print {
+    .mm-stage-wrap {
+      position: static;
+    }
+    .mm-step,
+    .mm-step:first-child,
+    .mm-step-tall {
+      min-height: 0;
+      padding-top: 0.75rem;
+    }
+  }
+}

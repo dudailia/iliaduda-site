@@ -113,12 +113,39 @@ describe('the colours drawn outside the stylesheet are its tokens', () => {
   })
 })
 
+/**
+ * /midterm-markets' own block (DESIGN.md: page-scoped roles): one data hue, `market` (teal), and the site's indigo and
+ * wash redefined so the page holds no blue or purple. Its points and paths are marks (3:1 against paper); its wash sits
+ * under ink text (a chosen row in the explorer's list, a selection).
+ */
+const MM = /\/\* ---------------------------------------------------------------------------\n   \/midterm-markets[\s\S]*?(?=@layer components)/.exec(css)?.[0] ?? ''
+const mmBlock = (re: RegExp) => re.exec(MM)?.[1] ?? ''
+const MM_SETS = [
+  ['light', mmBlock(/^:root:has\(\[data-paper='midterm-markets'\]\) \{([\s\S]*?)\}/m), themeBlock],
+  ['dark', mmBlock(/prefers-color-scheme: dark\) \{\s*:root:has\(\[data-paper='midterm-markets'\]\) \{([\s\S]*?)\}/), darkBlock],
+  ['print', mmBlock(/@media print \{\s*:root:has\(\[data-paper='midterm-markets'\]\) \{([\s\S]*?)\}/), printBlock],
+] as const
+
+describe('/midterm-markets: its page-scoped roles against their use', () => {
+  for (const [theme, block, site] of MM_SETS) {
+    const page = reader(block, `${theme} (midterm-markets)`)
+    const paper = reader(site, theme)('paper')
+    it(`${theme}: its points and paths (market on paper) are seen at 3:1`, () => {
+      expect(ratio(page('market'), paper)).toBeGreaterThanOrEqual(3)
+    })
+    it(`${theme}: ink text on its wash clears AAA`, () => {
+      expect(ratio(page('indigo'), page('indigo-wash'))).toBeGreaterThanOrEqual(7)
+    })
+  }
+})
+
 describe('the palette is exactly the six documented values, in both themes', () => {
   const SIX = new Set(['ink', 'paper', 'graphite', 'rule', 'indigo', 'indigo-wash'])
   const names = (block: string) => new Set([...block.matchAll(/--color-([a-z-]+):/g)].map((m) => m[1]))
 
-  it('declares no seventh colour token anywhere', () => {
-    expect(names(css)).toEqual(SIX)
+  it('declares no seventh colour token anywhere, but /midterm-markets\u2019 one page-scoped data hue', () => {
+    expect(names(css.replace(MM, ''))).toEqual(SIX)
+    expect(names(MM)).toEqual(new Set(['market', 'indigo', 'indigo-wash']))
   })
 
   it('the dark theme redeclares every role, so none silently falls back to light', () => {

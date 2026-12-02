@@ -8,8 +8,9 @@ export interface MiniPalette {
   wash: string
 }
 
-export const palette = (): MiniPalette => {
-  const s = getComputedStyle(document.documentElement)
+/** The palette at `el`: the page's, or a thumbnail's own where it sets its hue (PaperThumb's data-thumb-hue). */
+export const palette = (el: Element = document.documentElement): MiniPalette => {
+  const s = getComputedStyle(el)
   const v = (n: string) => s.getPropertyValue(n).trim()
   // The context tone the thumbnail's SVG strokes with (lib/minis/shape.ts, CONTEXT_CSS), mixed here.
   return { paper: v('--color-paper'), rule: mixHex(v('--color-graphite'), v('--color-paper'), CONTEXT_MIX), indigo: v('--color-indigo'), wash: v('--color-indigo-wash') }

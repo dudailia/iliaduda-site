@@ -25,6 +25,15 @@ export function start(paused: boolean, onStop: () => void = () => {}): Minis | n
   type Live = { mini: Mini; cv: HTMLCanvasElement; g: CanvasRenderingContext2D; shown: boolean; frames: number; pad: number; ox: number; oy: number }
   const live = new Map<string, Live>()
   let pal: MiniPalette = palette()
+  // A thumbnail in a paper's own hue (/midterm-markets' teal) draws in its palette, read once a scheme from its element.
+  let own = new WeakMap<Element, MiniPalette>()
+  const palOf = (l: { cv: HTMLCanvasElement }): MiniPalette => {
+    const a = l.cv.parentElement
+    if (!a?.hasAttribute('data-thumb-hue')) return pal
+    let p = own.get(a)
+    if (!p) own.set(a, (p = palette(a)))
+    return p
+  }
   let raf = 0
   let gone = false
   const cancels: (() => void)[] = []
@@ -58,10 +67,11 @@ export function start(paused: boolean, onStop: () => void = () => {}): Minis | n
     l.g.clearRect(0, 0, W, H)
     l.g.setTransform(dpr, 0, 0, dpr, 0, 0)
     // The padding box painted paper (the canvas's sliver past it left clear, over the border).
-    l.g.fillStyle = pal.paper
+    const lp = palOf(l)
+    l.g.fillStyle = lp.paper
     l.g.fillRect(ox, oy, box.width, box.height)
     l.g.translate(ox + l.pad, oy + l.pad)
-    l.mini.draw(l.g, box.width - 2 * l.pad, box.height - 2 * l.pad, t, dt, pal)
+    l.mini.draw(l.g, box.width - 2 * l.pad, box.height - 2 * l.pad, t, dt, lp)
   }
 
   const frame = (now: number) => {
@@ -266,6 +276,7 @@ export function start(paused: boolean, onStop: () => void = () => {}): Minis | n
   // the new palette, so one held or paused keeps its frame and none shows the old scheme's paper.
   const onScheme = () => {
     pal = palette()
+    own = new WeakMap()
     for (const [id, l] of live) if (l.shown) drawAt(l, boxOf(l), clock.timeOf(id), 0)
     run()
   }
