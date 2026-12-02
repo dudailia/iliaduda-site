@@ -1,111 +1,144 @@
-# /midterm-markets: morning report (overnight run, 30 Nov → 1 Dec 2026)
+# /midterm-markets: morning report (overnight run, 1 → 2 Dec 2026)
 
 ## Where it is
 
-- **Preview (Vercel, SSO-protected, `noindex`, paper `pending`):**
-  - Branch alias: https://iliaduda-site-git-midterm-markets-dudailias-projects.vercel.app/midterm-markets
-  - Last deployment checked: https://iliaduda-site-ffpa8lk0x-dudailias-projects.vercel.app/midterm-markets
-  - The branch alias always serves the latest push.
-- **Branch:** `midterm-markets`, pushed, **not merged**, no PR opened. toxic-flow-page untouched.
-- **Data:** the real bundle, research commit `56536ed9f0e65c8ef8be9c702fc5312333659ea9`, `meta.synthetic: false`.
-  - 503 races, 810 contracts, prereg-v1 tagged.
-  - The research session added `races[].winner_p` and `favorite_p_t0` at my request; SCHEMA.md is updated in both copies.
-- **Nothing is public.** The preview answers 302 to Vercel login without auth. The paper is `status: 'pending'`, so it is not in production or the sitemap, and the page carries `noindex`.
+- **PR:** https://github.com/dudailia/iliaduda-site/pull/17 — "midterm-markets: working paper", into main. **Not merged.**
+- **Preview** (Vercel, SSO-protected):
+  - the code at aedddb9 (checked tonight: card, compression): https://iliaduda-site-1dyofzouz-dudailias-projects.vercel.app/midterm-markets
+  - branch alias, always the latest push: https://iliaduda-site-git-midterm-markets-dudailias-projects.vercel.app/midterm-markets
+- **Branch:** `midterm-markets` pushed (aedddb9 is the code; the commit after it adds only this report). main is an ancestor: no rebase needed tonight.
+- **Status:** the paper is live-ready (`status: 'published'`, no `noindex`, D54), because the research repo is PUBLIC and `prereg-v1` is tagged. Nothing reaches production until you merge.
+- **Data:**
+  - The bundle is byte-identical to `results/site/` at research HEAD e00c1a4. The three commits after the outputs touch only the README, CI and tests (D45, D62).
+  - 503 races, 810 contracts.
+- **Desktop** (`~/Desktop/midterm-markets-post/`):
+  - `midterm-markets-1080x1350.mp4` and `cover.png`: re-recorded at 01:09 from the build of aedddb9 (34.0 s, 30 fps, H.264 yuv420p, 6,833,538 B; the 2 px edge rule painted out). The previous cut is in `compare/previous-capture-1dec.mp4`; frame for frame the two tell the same shots, the new one with tonight's 12 px labels and the meter band arriving on settle.
+  - the research figures a–d, from research HEAD (D63)
+  - `carousel.pdf` (7 slides) and `carousel/slide-1..7.png` (D60)
+  - `compare/hyperframes-cut.mp4`: the HyperFrames version that was not kept (D58)
 
-## What was built (B2, B3, part of B4, B5)
+## What changed overnight
 
-- **The page:** title and byline; Fig. 1, a scroll story on a sticky stage; Fig. 2, an explorer; a register of the three pre-written outcomes per hypothesis; method and provenance.
-- **Fig. 1 states:**
-  - The 95% drawn in 502 stippled race points; misses are rings.
-  - The swarm.
-  - Safe races leave; contested accuracy counts to 70.7% with its interval.
-  - Contracts in ten bins, then unit columns with the diagonal, hit-rate ticks and Wilson bars, and an All / Contested toggle.
-  - The T−30 to T−0 scrub with detents and trails.
-  - Liquidity terciles.
-- **Renderer:** raw WebGL2 instanced quads with closed-form critically damped springs. It is exact at rest (every state tests at 0 px from its data). The text is in the first HTML, and the field loads at idle.
-- **Fallback:** a still-figure path for reduced motion and no-WebGL, from the same layout, with a real crossfade.
-- **Gates (all proved red, then green):**
-  - Gate 1: `scripts/midterm-gate-proof.sh`.
-  - Gate 2: TS AST plus a rendered-digit check.
-  - Gate 3: a browser rest check in every state.
-  - Gate 4: OKLCH hue ranges on tokens and every computed colour, both themes.
-  - Gate 5: still-figure counts equal the bundle's.
-  - Plus a parity test: every drawn count equals the bundle's, all bins exact.
-- **Video and stills:** in `~/Desktop/midterm-markets-post/`.
-  - `midterm-markets-1080x1350.mp4`: 34.0 s, 30 fps, H.264 yuv420p, 6,983,881 B.
-  - `cover.png` (1080×1350, Act 0).
-  - The research figures `a-safe-vs-contested.png`, `b-reliability-t0.png`, `c-convergence.png` (2160×2700).
-  - Recorded from the local production build of the pushed commit, real data only, with the Playwright fake clock.
-  - Captions are cut on the page's own recorded state changes; every number comes from the bundle.
-  - HyperFrames was not tried: plan usage was at 99% at 00:10, and it would only re-wrap the same frames. The capture version is kept.
+### The briefs' steps
 
-## Measured (also in CLAUDE.md, with how)
+- **Done before midnight:** bundle sync (D45); title kept; WebKit at 390x844, 1440x900 and reduced motion (D49); Contents thumbnail with a live miniature (D51); pre-registration wording verbatim from the README (D47); "Data: Polymarket public API", no employer on the paper (D46, D48); go-live (D54).
+- **LCP on the preview:** 1.60, 2.16, 2.16 s, with the scene kept (D57).
+- **HyperFrames:** a 34 s 4:5 cut, compared frame by frame with the Playwright capture. The capture was kept (D58).
+- **Links:** every link resolves except `iliaduda-site/tree/main/lib/midterm`, which 404s until the merge (D59).
+- **LinkedIn carousel:** 7 slides at 1080x1350 in the site's faces. Every number comes from the bundle (D60).
+- **Favourite lost (Fig. 2), D61 and D68:**
+  - It is a toggle beside the search, showing its count of 25.
+  - When on, the explorer opens on the biggest upset. The list holds every upset, the dearest favourite first, with its T-0 price.
+  - Typing narrows the list within the upsets.
+  - On the map, the upsets stay at half strength and the rest fade to a trace.
+  - The list is derived from the bundle. `tests/midterm-upsets.test.ts` also checks it against the research session's own table (`summary.json` `post_hoc.upsets`), and it matches.
+- **Snapshot wording:** now "…, when the first polls closed", as the research README's final pass reads (D62).
 
-| | Budget | Measured |
-|---|---|---|
-| Frame rate, 390x844, no throttle | 60 | 60.0 fps, p99 16.8 ms, 0% over 22 ms (real GPU, headless) |
-| Frame rate, 390x844, 4x CPU | ≥ 45 | 60.0 fps, p99 16.8 ms |
-| LCP | < 2.5 s | Observed 184 ms. Lighthouse's simulated slow-4G LCP is 2.57–2.83 s locally, the same as /vol-surface, which passes on Vercel. |
-| INP | < 200 ms | 48 ms worst at 4x |
-| TBT / CLS / Lighthouse | | 122 ms / 0 / perf 95–96, a11y 100 |
-| Transfer | ≤ 320,000 B (my ask, D14) | 323,081 B locally with the route JSON uncompressed; about 278,000 B as Vercel serves it (brotli, confirmed on the preview) |
-| JS on the route | | 163,729 B gzip (page island 13.5 KB, renderer 5.3 KB) |
-| axe | | 0 violations, both themes; no target under 24 px; no overflow at 200% text |
+### The second motion pass (review-animations, improve-animations deep), both engines (D65)
+
+- **Without WebGL2 the overlay and readouts never showed.** This was a HIGH, a11y; the stills now carry them.
+- **The calibration toggle:** it keeps its step, so it flies on a quicker spring (ω 14), and its bins wait for the dots to land.
+- **Steps:** what two steps share stays put instead of fading out and back.
+- **Transitions:**
+  - The meter band is a transition on settle.
+  - A new race's chart swaps through the house blur with its line.
+  - The stills crossfade with no dip, and Act 4's stills follow the snapshot.
+  - Option fills transition, but not on keyboard focus.
+- **Smaller fixes:**
+  - The numeral's loosen no longer lags.
+  - The stagger waits for velocities.
+  - Hover is gated to fine pointers.
+- **Act 4 laid out ahead (D67).** WebKit lost one 134–161 ms frame on arriving at the night of the count. The swarms are now laid out while the field rests on a neighbouring step, and its worst frame is 54 ms.
+
+### /impeccable audit and polish (D66)
+
+- **Labels:** the overlay and explorer labels go from 11 to 12 px. The 10 px share-axis ticks are kept, because "100%" fits the phone's 30 px margin only at 10 px.
+- **Pre-registration quote:** its rule is now the 1 px hairline.
+- **DESIGN.md:** it now documents the paper's scroll-told figure, its stills and its miniature, which the auditor flagged as undocumented.
+- **No owner question:** impeccable's "ask the owner" step was answered by the brief's "never ask".
+
+### The full check
+
+- **First run:** green except one Lighthouse assertion on /midterm-markets, `uses-text-compression`.
+  - The cause is a quirk of `next start` (Next 16.3.4): it compresses no route-handler response, so the 60 KB `points.json` went out raw locally.
+  - Vercel serves it with brotli, checked on the preview.
+- **The fix:** the local assertion is off for that one page, with the reason in `lighthouserc.json` (D64).
+- **Second run:** **all green** (01:07): typecheck, lint, 1,320 unit tests, build, e2e 812 passed / 76 skipped / 0 failed, and every Lighthouse assertion on all 15 URLs.
+
+## Measured tonight
+
+| | Result |
+|---|---|
+| Unit tests | 1,320 / 1,320 (72 files) |
+| e2e, midterm only, Chromium desktop and phone and WebKit (375x667, 390x844, 430x932, 1440x900, reduced motion) | 90 passed, 0 failed |
+| Full e2e (second check) | 812 passed, 76 skipped (projects that do not apply), 0 failed |
+| Frame rate, Chromium 390x844, every act by wheel | 119–120 fps (a 120 Hz headless clock), p50 8.3 ms, p99 10.4 ms, 0.1% over 22 ms |
+| Frame rate, WebKit 375x667, 390x844 and 430x932 | 30 fps at every act. That is headless WebKit's own clock: a blank page measures the same 33 ms. The night of the count's worst frame fell from 134–161 ms to 54 ms (D67). |
+| Overflow and errors, 14 screenshot runs | 0 horizontal overflow, 0 page or console errors |
+| Lighthouse LCP on the preview (D57) | 1.60, 2.16, 2.16 s |
+| Data routes on Vercel | `content-encoding: br` |
+| Link preview card in the built HTML | Checked on the preview: title, description, canonical, `og:type article`, a 1200x627 PNG (title, the swarm in teal, the host line) for Open Graph and `summary_large_image`. On production the host line and canonical read the production domain; `noindex` is preview-only (app/layout.tsx). |
 
 ## Screenshots
 
-- `docs/midterm-markets/screenshots/b4/`: final. Every state at 390x844, 768x1024 and 1440x900, plus 390 and 1440 dark and 390 reduced motion, with the explorer, register and method.
-- `b2/` and `b2-first/`: earlier rounds, the before set.
+- `docs/midterm-markets/screenshots/c1/`:
+  - `overnight-chromium-390x844.png`, `overnight-webkit-390x844.png`, `-reduced` and `-dark`: every act, the explorer with Favourite lost off and on, the register, the method and the home Contents entry.
+  - `favourite-lost-on.png`: light, dark and desktop.
+  - `video-hf-vs-playwright-*.png`: D58.
+- The full set (14 runs: both engines at 375x667, 390x844, 430x932 and 1440x900, dark, reduced) stayed in the session scratchpad. It is too large for the repo.
 
-## Skill and MCP table
+## Skill and MCP table (tonight)
 
 | Skill or MCP | What it changed |
 |---|---|
-| impeccable | Critique of the live site (two isolated assessments): set the bar (points on the phone's first screen, one scene, no hero tile). The detector found 0 issues on the new files. The audit (axe, targets, zoom, focus order) moved the toggle into its step. |
-| frontend-design | The two-pass plan; stipple, not particles; one teal; no eyebrows or act numbers. |
-| find-animation-opportunities, animation-vocabulary | Named every motion; rejected scrubbed flights, the "tremble" and the phone sheet. |
-| emil-design-eng, apple-design | Springs from the presentation value, asymmetric overlay fades, detents in the scrub, the house blur swap, fill-not-scale on radios. |
-| review-animations | Twice: exits lead outside-in, the scrub rebuilds only when it moves, the map fades. |
-| improve-animations (deep, three auditors) | Readout measures, settle-driven overlays, one retarget per fling, no per-frame allocation, the entry flight into Act 4, a real still crossfade, explorer accessibility. |
-| vercel-react-best-practices | Server-rendered page, renderer by `import()`, no 1 MB JSON to the client, a passive scroll listener, memoised map and overlay. |
-| dataviz | Validated the palette (teal passes both themes), won/lost by fill, one axis. |
-| mobile-native | svh stage, 16 px search input, no sheet, `overscroll-behavior: contain` on the list. |
-| vercel:access-protected-vercel-deployment | `vercel curl` to verify the protected preview. |
-| Playwright MCP (headless) | Every screenshot and measurement; frame-rate, INP and LCP harnesses. |
-| exa MCP | Checked the three press links and paraphrases (they match; see the note below). tavily failed with no API key. |
-| superpowers (TDD, verification) | Gates written and proved red first; nothing claimed without output. |
-| hyperframes | Loaded; its usage check showed 1% of plan left, so the render was skipped. |
-| Not used | claude-in-chrome (headless-only rule), web-design-guidelines (axe covered it tonight), Figma/Canva/Notion (irrelevant). |
+| review-animations (second pass) | Every act on Chromium and WebKit. No feel-breaking issues in the new motion. Fed the improve-animations list. |
+| improve-animations (deep, auditors) | The D65 list: the no-WebGL2 overlay (HIGH), the toggle spring and bins, held parts, the meter band, the chart and still crossfades, Act 4 stills, the option fill, loosen lag, stagger velocity, gated hover. Nine findings declined, with reasons (D65). |
+| impeccable (audit, polish) | 12 px labels, the 1 px quote rule, the DESIGN.md entries. Its detector's font-family warnings were false positives (`@font-face` names). |
+| hyperframes | The full HyperFrames cut, real data, compared frame by frame. Kept the capture (D58). The comparison found a 2 px edge rule in every captured frame, now painted out. |
+| vercel:access-protected-vercel-deployment | `vercel curl` and the OIDC header for Lighthouse, link and compression checks on the protected preview. The token was never printed or stored. |
+| Playwright (headless scripts and the e2e suite) | Every screenshot, the frame harness in both engines, the carousel PDF and PNGs, and the video frames. |
+| exa MCP | Confirmed the Kalshi study page that answers 429 to scripts (D59). |
+| superpowers (verification) | Nothing claimed without output. The Lighthouse failure was traced to the server before any change. |
+| Not used | claude-in-chrome (headless-only rule); report-pdf (the carousel is in the site's design, not that skill's dark theme). |
 
-## Decisions I made for you
+## Every decision tonight (D45–D68, in `DECISIONS.md`)
 
-All 43 are in `docs/midterm-markets/DECISIONS.md`. The big ones:
+| # | Decision |
+|---|---|
+| D45 | Bundle sync: accept `research_commit` = HEAD's parent when HEAD commits only that run's outputs and the files are byte-identical |
+| D46 | Employer: the paper only (your answer) |
+| D47 | Pre-registration paragraph quoted verbatim from the README |
+| D48 | "Data: Polymarket public API" in Fig. 1's caption, linked |
+| D49 | WebKit: the macOS 15 build of the same revision (the macOS 26 build crashes) |
+| D50 | Installed the Chromium revision `cv-pdf.mjs` needs |
+| D51 | Contents thumbnail: Fig. 1's swarm in teal, plus a live miniature (9 s a turn) |
+| D52 | Contents byline "Independent research · December 2026" |
+| D53 | `post_hoc` beside the 71% and in Method, always under its own label |
+| D54 | Go-live: published, `noindex` removed |
+| D55 | The rewritten research history: references replaced with descriptions |
+| D56 | A fresh development OIDC token for the preview |
+| D57 | LCP measured on the preview: 1.60–2.16 s |
+| D58 | HyperFrames vs Playwright: the capture kept; its edge rule painted out |
+| D59 | Links: all resolve but `tree/main/lib/midterm` (404 until merge) |
+| D60 | Carousel: 7 slides, site faces, bundle numbers |
+| D61 | Favourite lost: toggle, list, map, from the bundle |
+| D62 | "…, when the first polls closed" |
+| D63 | Research figures refreshed from HEAD |
+| D64 | Local Lighthouse compression assertion off for /midterm-markets only (the server's quirk; Vercel compresses) |
+| D65 | Second motion pass: the fixes and the declined items |
+| D66 | Impeccable: 12 px labels, the 1 px rule, DESIGN.md |
+| D67 | Act 4's swarms laid out ahead of arrival |
+| D68 | Favourite lost: three strengths on the map |
 
-- **D4:** no GSAP, Motion or d3.
-- **D5:** raw WebGL2.
-- **D24:** one teal, Polymarket only.
-- **D7:** indigo is redefined as ink on this page.
-- **D11:** triggered springs, with scrubbing only for time.
-- **D12:** no phone sheet.
-- **D14:** 320,000 B budget.
-- **D17:** title from the bundle: "Polymarket called 95% of the 2026 midterms, and 71% of the close races".
-- **D30–D33:** races plus contracts as two populations; the numeral is drawn from races.
-- **D36:** "pre-registered", with the blind-cache disclosure.
-- **D37:** a register, not cards.
-- **D41:** a share card built from data.
+## Check before merging
 
-## Unfinished, or needs you
-
-1. **The final title is yours.** The current one is true to the results (H1 supported).
-2. **Research repo link:** `github.com/dudailia/midterm-markets` has no public remote yet, so the link on the page 404s until A3 publishes it. The "pre-registered" wording relies on it.
-3. **Press source label:** "Kalshi Research (working paper, Kagan and Baiocchi)". The page cites Kagan and Baiocchi as an *earlier* study and names no authors for this one. The label comes from the research bundle; please confirm it or have it changed there.
-4. **Not run:**
-   - WebKit: no WebKit build is installed. Opening the PR runs CI's `iphone` project.
-   - The full `pnpm check:all` and the full e2e suite. All 1,312 unit tests pass, and so do the 12 midterm e2e checks on Chromium desktop and phone.
-   - A real iPhone or ProMotion device.
-5. **Not built:**
-   - A Contents miniature (the paper has no thumbnail on the home Contents).
-   - The shared stage kit still wakes every frame while idle, a site-wide behaviour left for your call.
-   - Focus leaving the toggle when its state scrolls away (LOW).
-6. **Merging:** rebase after #16 (toxic-flow) merges; both touch `tests/forbidden.ts`, `tests/contrast.test.ts` and the Lighthouse configs.
-7. **The video** is ready but unposted. Check the captions' wording on your phone, sound off.
+1. **`iliaduda-site/tree/main/lib/midterm`** (the page's "page" link) 404s until this branch is in main. Click it after the merge.
+2. **D64:** the local Lighthouse run no longer asserts text compression on /midterm-markets. The alternative is moving `points.json` and `trails.json` into `public/`, which needs a build step that `next dev` lacks. Your call.
+3. **DESIGN.md** gains a /midterm-markets paragraph in Figures › Motion, a line in the reduced-motion list and one in the Contents list. Read them as the design record.
+4. **Site-wide, left for you:**
+   - The Contents miniatures redraw while at rest (shared `components/thumbs/live.ts`).
+   - The shared stage kit wakes every frame while idle.
+5. **The video:** it was re-recorded tonight from the final build. Watch it once on your phone, sound off, before posting. The carousel's slide 3 carries the bundle's own post-hoc label: keep it if you post that slide.
+6. **Kalshi's** study page answers 429 to scripts. It exists (checked through a reader), but click it once.
+7. **Open PRs:** #16 (toxic-flow) touches `tests/forbidden.ts`, `tests/contrast.test.ts` and the Lighthouse configs too. Whichever merges second needs a rebase.
+8. **Not measured:** a real iPhone, ProMotion pacing and the URL bar's behaviour. Headless WebKit runs a 30 Hz clock.
