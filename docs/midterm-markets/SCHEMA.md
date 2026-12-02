@@ -114,3 +114,27 @@ The study is Polymarket only (Kalshi dropped over its data terms; H4 dropped bef
 - `meta.press_context[].date` is `YYYY-MM-DD`, or `YYYY-MM` when the source gives only a month.
 - Probabilities are stored unrounded (for example 0.5099999987 from 1 - p); the site formats them.
 - Added at the site's request (2026-11-30): `races[].favorite_p_t0`, the T-0 favorite's price (last trade at or before T-0, over every traded contract in the race; `null` for the tie), and `races[].winner_p: {t30, t7, t1, t0}`, the eventual winner's last-trade price at each snapshot (`null` where it had not traded yet). `favorite_p_t0 >= 0.90` reproduces `headline.share_safe`; `< 0.85` is contested.
+
+## Changes (research side, 2026-12-01): `post_hoc`
+
+A new top-level object. Everything in it is **post-hoc, not part of the pre-registered analysis**, and no verdict uses it. The site must show `post_hoc.label` (or equivalent wording) next to any number from it. Both copies of this file carry this section.
+
+```json
+"post_hoc": {
+  "label": "post-hoc, not part of the pre-registered analysis",
+  "note": "plain sentence",
+  "h2_per_race": {
+    "n": 75, "z": 0.0, "p_value": 0.0, "mde": 0.0, "mean_price": 0.0, "win_rate": 0.0,
+    "unit": "one contract per contested race: the T-0 favorite",
+    "verdict_unchanged": true
+  },
+  "implied_vs_actual": {
+    "contested": { "n": 0, "mean_favorite_price": 0.0, "wins": 0, "win_rate": 0.0, "ci": [0.0, 0.0] },
+    "between":   { "n": 0, "mean_favorite_price": 0.0, "wins": 0, "win_rate": 0.0, "ci": [0.0, 0.0] },
+    "safe":      { "n": 0, "mean_favorite_price": 0.0, "wins": 0, "win_rate": 0.0, "ci": [0.0, 0.0] }
+  }
+}
+```
+
+- `h2_per_race`: the H2 Spiegelhalter test and its minimum detectable miscalibration (same definition as `power.h2_mde`), with one contract per contested race (the T-0 favorite) instead of every contested contract, because contracts in the same race are not independent. `mde` is `null` if no shift up to 0.30 reaches 80% power. `verdict_unchanged` says whether the pre-registered H2 rule gives the same card on this sample.
+- `implied_vs_actual.<band>`: for races with a single T-0 favorite in that band, the favorite's mean T-0 price (the win rate the market implied) against the share of those favorites that won, with a Wilson 95% interval. Descriptive. `wins`, `n`, `win_rate` and `ci` equal `headline`/H1 accuracy for the same band.

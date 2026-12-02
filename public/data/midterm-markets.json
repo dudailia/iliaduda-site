@@ -1,8 +1,8 @@
 {
  "meta": {
   "synthetic": false,
-  "generated_at": "2026-12-02T03:22:09.325528Z",
-  "research_commit": "6c77556cba217ab3b93ef48c1ae9172dbb47362a",
+  "generated_at": "2026-12-02T04:42:23.360557Z",
+  "research_commit": "9f8d62eb5e478c68f3c10e77a4adae1dd4ca267e",
   "prereg_tag": "prereg-v1",
   "data_pulled_at": "2026-12-01T03:24:04.335117+00:00",
   "snapshots": {
@@ -24857,5 +24857,51 @@
    },
    "vol24h_usd": 3082.565072000897
   }
- ]
+ ],
+ "post_hoc": {
+  "label": "post-hoc, not part of the pre-registered analysis",
+  "note": "Post-hoc, not part of the pre-registered analysis. Added 2026-12-01, after the results were published, and not used for any verdict. See DEVIATIONS.md.",
+  "h2_per_race": {
+   "n": 75,
+   "z": -0.9868291486567932,
+   "p_value": 0.32372640251248086,
+   "mde": 0.17,
+   "mean_price": 0.6988311022413333,
+   "win_rate": 0.7066666666666667,
+   "unit": "one contract per contested race: the T-0 favorite",
+   "verdict_unchanged": true
+  },
+  "implied_vs_actual": {
+   "contested": {
+    "n": 75,
+    "mean_favorite_price": 0.6988311022413333,
+    "wins": 53,
+    "win_rate": 0.7066666666666667,
+    "ci": [
+     0.5955955483261394,
+     0.7975985967809675
+    ]
+   },
+   "between": {
+    "n": 27,
+    "mean_favorite_price": 0.8722222215592593,
+    "wins": 25,
+    "win_rate": 0.9259259259259259,
+    "ci": [
+     0.7663040731697686,
+     0.9794453459390113
+    ]
+   },
+   "safe": {
+    "n": 400,
+    "mean_favorite_price": 0.972945875936,
+    "wins": 399,
+    "win_rate": 0.9975,
+    "ci": [
+     0.9859767149241766,
+     0.9995585522131983
+    ]
+   }
+  }
+ }
 }
